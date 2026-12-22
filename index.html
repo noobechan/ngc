@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f5f7">
+<meta name="description" content="냥코대전쟁 기캐플 공략 기록과 덱 축소 모의전. 기존 덱, 출격 순서, 실패 원인과 한판·일판 일정을 비교합니다.">
+<title>기캐플 모의전 · NGC</title>
+<link rel="icon" href="brand.png">
+<script>
+const NGC={parts:{}};
+try{document.documentElement.dataset.theme=localStorage.getItem('ngc.theme')||''}catch(e){}
+if(!document.documentElement.dataset.theme)document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap top" id="top"></div></header>
+<main class="wrap" id="app">
+ <div id="loader"><img src="brand.png" alt=""><b>기캐플 모의전</b><progress></progress><span>공략 기록을 불러오는 중…</span></div>
+ <div id="tools"></div>
+ <div id="bodygrid" hidden>
+  <aside id="side"></aside>
+  <section id="feed"><div id="titlebar"></div><div id="results"></div><div id="more"></div></section>
+ </div>
+ <footer id="foot"></footer>
+</main>
+<dialog id="pop" aria-labelledby="popTitle"><div id="inside"></div></dialog>
+<div id="toast" role="status"></div>
+<button id="toTop" data-act="up" aria-label="맨 위로" hidden></button>
+<noscript>이 페이지의 검색과 모의전 기록을 보려면 JavaScript를 허용해 주세요.</noscript>
+<script defer src="calendar.js"></script>
+<script defer src="data/base0.js"></script>
+<script defer src="data/base1.js"></script>
+<script defer src="data/base2.js"></script>
+<script defer src="data/base3.js"></script>
+<script defer src="data/base4.js"></script>
+<script defer src="data/base5.js"></script>
+<script defer src="data/base6.js"></script>
+<script defer src="data/base7.js"></script>
+<script defer src="data/base8.js"></script>
+<script defer src="data/base9.js"></script>
+<script defer src="data/base10.js"></script>
+<script defer src="data/base11.js"></script>
+<script defer src="data/base12.js"></script>
+<script defer src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,588 @@
+#include <bits/stdc++.h>
+#include <omp.h>
+using namespace std;
+constexpr int NM=128, INF=100000000, RED=1,BLACK=4,METAL=8,WHITE=16,ZOM=128,RELIC=256,AKU=512,BARON=1024,BEAST=2048,SAGE=4096,WITCH=8192,EVA=16384,FRUIT=239;
+struct Spec {
+ int id,period,anim,tg,orb,cd,cost,rare,drop,ex[20],s[122];
+ bool enemy;
+};
+Spec units[3600], enemies[1200];
+struct Wave {int id,count,start,mi,ma,gate,boss,mul,kill,after,am,grp;};
+struct Stage {string name;int n,mul,g,len,hp,mi,ma,cap,ucap,enemybase,guard,bad;vector<Wave>w;vector<int>old,allow;};
+vector<Stage>st;map<string,int>indexer;vector<int>pool;
+void read(){
+ ifstream in("data.in");int n,m,g;in>>n>>m>>g;
+ for(int j=0,i;j<n;j++){in>>i;auto&v=units[i];v.id=i;pool.push_back(i);in>>v.period>>v.anim>>v.tg>>v.orb>>v.cd>>v.cost>>v.rare;for(int&z:v.s)in>>z;}
+ for(int j=0,i;j<m;j++){in>>i;auto&v=enemies[i];v.id=i;v.enemy=1;in>>v.period>>v.anim>>v.tg>>v.drop;for(int&z:v.ex)in>>z;for(int&z:v.s)in>>z;}
+ for(int i=0;i<g;i++){
+  Stage r;int l,x,y,z;in>>r.name>>r.n>>r.mul>>r.g>>r.len>>r.hp>>r.mi>>r.ma>>r.cap>>r.ucap>>r.enemybase>>r.guard>>r.bad>>l>>x;
+  while(x--){in>>z;r.old.push_back(z);}in>>y;while(y--){in>>z;r.allow.push_back(z);}
+  while(l--){Wave a;in>>a.id>>a.count>>a.start>>a.mi>>a.ma>>a.gate>>a.boss>>a.mul>>a.kill>>a.after>>a.am>>a.grp;r.w.push_back(a);}
+  indexer[r.name]=st.size();st.push_back(r);if(!in)throw runtime_error("io");}
+}
+struct Spawn {int rem,at;};
+struct Actor{
+ Spec*d;int serial,dir,mx,hp,atk[3],pending=0,wind=0,cool=0,kb=0,kblen=0,stun=0,slow=0,weak=0,weaken=100,curse=0,shove=0,evade=0,lethal=0,barrier=0,shield=0,revive=0,down=0,burrows=0,dig=0,bonus=0;
+ float pos,knock;bool alive=1,del=0,walking=1,boss=0,base=0,glass=0,zk=0;int stage=0,warp=0,wtime=0;
+ int refund=0;bool target()const{return !del&&alive&&!kb&&!down&&!dig;}
+};
+struct Eff {
+ Spec*d;float x;int dir,atk,age,kind,val,span,flg,src;
+ vector<int> hit;
+};
+struct Plan{vector<int> ids;int mode=0,delay=0,orb=0,snip=0;};
+struct Results{
+ int mHit=-1,ko=-1,mFirst=-1,mAlive=-1;bool win=0;int frame=0,mine=0,base=0,first=-1,firstspawn=-1,firsthit=-1,kills=0,maxtaken=0,seen=0,casts=0,action[10]={},hard=0,shock=0,maxe=0,maxu=0,basehits=0,opener=-1;
+};
+unsigned long long det(unsigned x){return (x+1ULL)*2654435761ULL;}
+struct Sim {
+ const Stage&r;const Plan&p;const int limit,stress;bool trace;int seed;unsigned state;
+ bool savedCastle=false; int nextBuy[10]={},baseStrike=-1; int maxhp=236000;int timed=0,firstgate=0,shotFrame=0;int frame=0,money=0,bhp=236000,ehp,serial=0,cnt[2]={},firstWait=0,lock=0,spawnlock=0,fire=300,hitshot=-1,hitid=-1;
+ int cd[10]={},qty[10]={};float mybase,enemybase=800;int uidLo;
+ vector<Spawn> lines;vector<Actor> act;vector<Eff>fx;
+ Results res;
+ int rnd(int m){state^=state<<13;state^=state>>17;state^=state<<5;return m>0?int(state%unsigned(m)):0;}
+ bool chance(int a,bool evil=false){return a>0&&(a>=100 || rnd(100)<(stress==6?int(a*(evil?1.1:0.9)):a));}
+ int jitter(int a,int b){if(b<=a)return a;if(stress==74||stress==79||stress==64||stress==1||stress==9||stress==35)return a;if(stress==75||stress==80||stress==65||stress==2||stress==10||stress==36)return b-1;return a+rnd(b-a);}
+ template<typename... Args> void log(Args... args){if(trace){cout<<frame<<" "<<fixed<<setprecision(2)<<frame/30.<<" ";((cout<<args<<" "),...);cout<<" | "<<money/100<<" "<<bhp<<" "<<ehp<<"\n";}}
+ Sim(const Stage&s,const Plan&v,int t,int sd,int stress=0,bool tr=false):r(s),p(v),limit(t),stress(stress),trace(tr),seed(sd),state(det(sd+137)&0xffffffffu),ehp(s.hp),mybase(s.len-800){
+ act.reserve(124);fx.reserve(25);lines.reserve(s.w.size());
+ for(auto&w:s.w)lines.push_back({w.count==0?INF:w.count,w.after&&w.gate<100?-1:(w.gate<100?0:max(0,2*w.start+(stress==5||stress==39?1:0)))});
+ firstWait=max(0,v.delay+((stress==3||stress==5)?rnd(13)-6:stress==4?4:0));
+ if(stress>=45)bhp=196000;
+ if(stress==45||stress==53)bhp=236000;if(stress==70)bhp=155000;
+ if(stress==4)bhp=215000;if(stress==39||stress==40||stress==41||stress==42)bhp=196000;if(stress==34)bhp=196000;if(stress==27)bhp=175000;
+ if(stress>=14)firstWait=max(0,v.delay+rnd(13)-6);if(stress>=39)firstWait=max(0,v.delay+rnd(19)-9);if(stress==35||stress==36)firstWait=max(0,v.delay+rnd(31)-15);
+ if(stress==18)bhp=196000;
+ if(stress==5)enemybase=825;if(stress==87)enemybase=840;if(stress==66)enemybase=845;if(stress==67)enemybase=765;if(stress==39)enemybase=785;if(stress==40)enemybase=820;
+ if(stress==19)enemybase=775;if(stress==34)enemybase=815;
+ if(stress==20)enemybase=845;
+ if(stress==8||stress==9||stress==10)firstWait=max(0,v.delay+(stress==8?rnd(31)-15:stress==9?-15:15));
+ if(stress==11||stress==12||stress==13)firstWait=max(0,v.delay+rnd(13)-6);
+ if(stress>=45){
+  int rad=stress==45?0:stress==46?6:stress==47?15:stress==48?30:stress==49?60:stress==50?15:stress==51?15:stress==52?15:stress==53?6:stress==54?0:15;
+  firstWait=max(0,v.delay+(rad?rnd(2*rad+1)-rad:0));
+ }
+ if(stress==54)bhp=236000;
+ if(stress>=71)bhp=236000;
+ if(stress==71||stress==79||stress==80||stress==81||stress==82||stress==86)firstWait=v.delay;
+ if(stress==72||stress==73||stress==74||stress==75||stress==77||stress==78||stress==83||stress==88)firstWait=max(0,v.delay+rnd(13)-6);
+ if(stress==73||stress==75||stress==78)firstWait=max(0,v.delay+rnd(31)-15);
+ if(stress>=96)firstWait=v.delay;if(stress==83||stress==88)bhp=196000;
+ maxhp=bhp;
+ spawnlock=max(0,jitter(r.mi,r.ma)-1);
+ }
+ void add(Spec&d,float x,int mag,int am,int boss=0,bool base=false){
+ Actor a{};a.d=&d;a.dir=d.enemy?1:-1;a.pos=x;a.serial=++serial;a.boss=boss;a.base=base;auto*s=d.s;
+ double hm=mag/10000.,dm=am/10000.;
+ if(!d.enemy){hm=dm=1.;if(p.orb&&p.orb<1000000&&d.orb&&(r.g==13||r.g==0)){
+   bool use=p.orb<=100||d.id==p.orb%1000;
+   if(use)hm=dm=1+(p.orb<=100?p.orb/100.:p.orb/1000/100.);}
+   if(stress==4){hm*=0.95;dm*=0.95;}if(stress==28){hm*=0.98;dm*=0.98;}
+ if(stress==50||stress==77){hm*=0.98;dm*=0.98;}if(stress==51){hm*=0.95;dm*=0.95;}
+ }else if(stress==4){hm*=1.03;dm*=1.03;}else if(stress==28||stress==50||stress==77){hm*=1.01;dm*=1.01;}else if(stress==51){hm*=1.03;dm*=1.03;}
+ a.hp=a.mx=max(1,int(s[0]*hm+1e-6));a.atk[0]=s[3]*dm+1e-6;a.atk[1]=s[59]*dm+1e-6;a.atk[2]=s[60]*dm+1e-6;
+ a.barrier=d.ex[5];a.shield=int(d.ex[12]*hm);a.revive=d.ex[2];a.burrows=d.ex[0];
+ a.glass=s[58]==2||s[55]==1;
+ if(d.enemy){
+ if(d.ex[0]||d.ex[2])res.hard|=1;
+ if(d.ex[6]||d.ex[14]||d.ex[18]||d.ex[12]||s[109])res.hard|=2;
+ if(d.ex[5]||d.ex[10]||s[81]||s[86]||s[113]||s[84])res.hard|=4;
+ if(s[35]||s[37]||s[25]||s[27]||s[24]||s[92]||s[82]||s[31])res.hard|=8;
+ if(s[45]||s[59])res.hard|=16;
+ }else{
+ if(s[109]||s[86]||s[113]||s[35]||s[105]||s[84])res.hard|=32;
+ if(s[58]==2||s[55]==1||s[32]||s[43]||s[112])res.hard|=64;
+ }
+ act.push_back(a);cnt[d.enemy]++;log(d.enemy?"E":"U",d.id,a.serial,a.hp,x);
+ }
+ int gem(int id)const {
+ if(p.orb<1000000)return 0;
+ return (p.ids[0]==id?p.orb/1000:p.orb)%1000;
+ }
+ bool spawn(){
+ for(int i=0;i<(int)r.w.size();i++)if(lines[i].at==-1&&r.w[i].gate<100&&(long long)ehp*100<=(long long)r.hp*r.w[i].gate)lines[i].at=frame+2*r.w[i].start;
+ if(frame<spawnlock||cnt[1]>=r.cap)return false;
+ for(int i=0;i<(int)r.w.size();i++){
+  auto&w=r.w[i];auto&b=lines[i];if(!b.rem||w.id==r.enemybase||w.kill>res.kills||b.at>frame)continue;
+  if((long long)ehp*100>(long long)r.hp*w.gate)continue;
+  if(b.at<0){b.at=frame+w.start*2;if(b.at>frame)continue;}
+  if(!enemies[w.id].id)continue;
+  float x=w.boss?(stress==3?865:stress==5?804:828.5):700;
+  add(enemies[w.id],x,w.mul*r.mul,w.am*r.mul,w.boss);
+  b.rem--;b.at=frame+max(1,jitter(2*w.mi,2*w.ma));spawnlock=frame+max(1,jitter(r.mi,r.ma));
+  return w.boss!=0;
+ }return false;
+ }
+ void buy(){
+ if(stress==21&&frame%6!=1)return;if((stress==59||stress==95)&&frame%120<15)return;if(stress==43&&frame%4!=2)return;if(stress==33&&frame%3!=0)return;if(stress==25&&frame%5!=1)return;if(stress==26&&frame%150<13)return;if(stress==44&&frame%150<10)return;if(frame<lock||frame<firstWait||cnt[0]>=r.ucap)return;
+ int n=p.ids.size();
+ for(int j=0;j<n;j++){
+  int k=j;int id=p.ids[k];Spec&u=units[id];
+  if(cd[k]>frame)continue;
+  if(p.mode==1&&k>0&&qty[0]==0)continue;
+  if(p.mode==2&&k==0&&n>1&&qty[1]==0)continue;
+  if(p.mode==3&&k==0&&n>1&&qty[1]<2)continue;
+  if(p.mode==4&&k==n-1&&ehp==r.hp&&frame<1050)continue;
+  if(p.mode==5&&k==0&&frame<750&&ehp==r.hp)continue;
+  if(p.mode==6&&k==0&&frame<1050&&ehp==r.hp)continue;
+  if(p.mode==7&&k>0&&qty[k]>0&&cd[0]<frame+240&&money<100*(u.cost+units[p.ids[0]].cost))continue;
+  if(p.mode==8&&k==0&&qty[0]==0&&frame<450)continue;
+  if(p.mode>=20&&p.mode<10000&&k==0&&frame<p.mode)continue;
+  if(frame<nextBuy[k])continue;
+  if(p.mode>=300000){
+    int op=p.mode/10000,t=p.mode%10000;
+    // Reactive openings. Timers refer to visible events or a count.
+    if(op==63&&k==n-1&&(baseStrike<0||frame<baseStrike+t))continue;
+    if(op==64&&k==n-1&&res.kills<t)continue;
+    if(op==65&&k==0&&qty[k]>=t&&!firstgate)continue;
+    if(op==66&&k==0&&qty[k]&&frame<cd[k]+t&&!firstgate)continue;
+    if(op==67&&k==n-1&&(!firstgate||frame<firstgate+t))continue;
+    if(op==68&&k<n-1&&qty[k]>=t&&!qty[n-1])continue;
+    if(op==68&&k==n-1&&qty[0]<t)continue;
+    if(op==69&&k==n-1&&cnt[1]<t&&!qty[k])continue;
+    if(op==70&&k<n-1&&qty[k]&&!qty[n-1]&&money<100*(u.cost+units[p.ids[n-1]].cost))continue;
+    if(op==71&&k==n-1&&!qty[k]&&(!res.shock||frame<firstgate+t))continue;
+    if(op==30&&k==0&&qty[0]>=t && !qty[1])continue;
+    if(op==31&&k==0&&qty[0]>=t && !qty[1])continue;
+    if(op==31&&k==1&&qty[0]<t)continue;
+    if(op==32&&k==1&&frame<t)continue;
+    if(op==33&&k==0&&qty[0]&&frame<t)continue;
+    if(op==34&&k==0&&qty[0]>=2&&frame<t)continue;
+    if(op==35&&k==0&&qty[0]>=3&&frame<t)continue;
+    if(op==36&&k>=1&&frame<t)continue;
+    if(op==37&&k==1&&frame<t)continue;
+    if(op==38&&k==0&&!qty[1]&&qty[0]>=t)continue;
+    if(op==38&&k==1&&qty[0]<t)continue;
+    if(op==39&&k>=2&&frame<t)continue;
+    if(op==40&&k>0&&!qty[0])continue;
+    if(op==41&&k==0&&frame<t)continue;
+    if(op==42&&k>=2&&!qty[1])continue;
+    if(op==43&&k>=2&&frame<t)continue;
+    if(op==44&&k>0&&qty[0]<t)continue;
+    if(op==45&&k>0&&qty[0]<t)continue;
+    if(op==46&&k==0&&frame<t)continue;
+    if(op==47&&k==1&&frame<t)continue;
+    if(op==48&&k!=0&&frame<t)continue;
+    if(op==49&&k==0&&qty[k]>=1&&frame<t)continue;
+    if(op==50&&k==n-1&&frame<t)continue;
+    if(op==51&&k==0&&frame<t)continue;
+    if(op==52&&k>=1&&frame<t)continue;
+    if(op==53&&k==0&&qty[k]&&frame<t)continue;
+    if(op==54&&k==0&&qty[k]>=2&&frame<t)continue;
+    if(op==55&&k==0&&qty[k]>=t&&ehp==r.hp)continue;
+    if(op==56&&k==0&&qty[k]>0&&frame<t+firstWait)continue;
+    if(op==57&&k==0&&qty[k]>=2&&frame<t+firstWait)continue;
+    if(op==58&&k==0&&qty[k]>=3&&frame<t+firstWait)continue;
+    if(op==59&&k==0&&qty[k]>=4&&frame<t+firstWait)continue;
+    if(op==60&&k==0&&qty[k]>0&&qty[k]%2==0&&money<225000&&ehp==r.hp)continue;
+    if(op==61&&k==0&&qty[k]&&frame<t)continue;
+    if(op==62&&k>0&&qty[k]&&cd[0]-frame<180&&money<100*(u.cost+units[p.ids[0]].cost)&&!qty[0])continue;
+  }
+  if(p.mode>=10000){
+    int op=p.mode/10000,t=p.mode%10000;
+    if(op==1&&k==1&&frame<t)continue;
+    if(op==2&&k==0&&qty[k]&&frame<t)continue;
+    if(op==3&&k==1&&qty[k]&&frame<t)continue;
+    if(op==4&&k==0&&frame<t)continue;
+    if(op==5&&k==1&&qty[k]>=t&&ehp==r.hp)continue;
+    if(op==6&&k==1&&qty[k]>=t&&frame<2100)continue;
+    if(op==7&&k==1&&frame<firstWait+t)continue;
+    if(op==8&&k==0&&frame<firstWait+t)continue;
+    if(op==9&&k==1&&qty[0]<t)continue;
+    if(op==10&&k>0&&frame<firstWait+t)continue;
+    if(op==11&&k==2&&frame<firstWait+t)continue;
+    if(op==12&&k==0&&ehp==r.hp&&qty[k]>=t)continue;
+    if(op==13&&k==1&&ehp==r.hp&&frame<t)continue;
+    if(op==14&&k==1&&qty[0]<t&&cd[0]<=frame+100&&money<(u.cost+units[p.ids[0]].cost)*100)continue;
+    if(op==15&&k==0&&qty[0]>=t)continue;
+    if(op==16&&k==1&&qty[1]>=t)continue;
+    if(op==17&&k==1&&frame<t)continue;
+    if(op==18&&k==0&&qty[0]>0&&frame<t)continue;
+    if(op==19&&k==0&&qty[0]==0&&frame<t)continue;
+    if(op==20&&k==2&&qty[0]+qty[1]<t)continue;
+    if(op==21&&k==2&&frame<t&&ehp==r.hp)continue;
+    if(op==22&&k==1&&frame<t&&ehp==r.hp)continue;
+    if(op==23&&k==0&&frame<t&&ehp==r.hp)continue;
+    if(op==24&&k==0&&qty[0]>0&&qty[1]==0)continue;
+    if(op==25&&k==1&&qty[1]==0&&qty[0]<1)continue;
+    if(op==26&&k==0&&qty[0]>0&&frame<t)continue;
+    if(op==27&&k==0&&qty[1]<1&&frame<t)continue;
+    if(op==28&&k==0&&qty[0]==1&&frame<t)continue;
+  }
+  if(p.mode==9&&frame<750&&k==n-1)continue;
+  if(p.mode==10&&qty[k]&&k==1&&frame-cd[k]<120)continue;
+  if(p.mode==11&&k==0&&qty[0]>0&&frame-cd[0]<120)continue;
+  if(p.mode==12&&k==0&&frame<720&&ehp==r.hp&&qty[0])continue;
+  if(p.mode==13&&k>0&&!qty[0])continue;
+  if(p.mode==14&&k==0&&ehp==r.hp)continue;
+  if(p.mode==15&&k==0&&qty[1]<3)continue;
+  if(p.mode==16&&k==0&&qty[1]<1)continue;
+  if(p.mode==17&&k>0&&qty[0]<2)continue;
+  if(p.mode==18&&k==1&&qty[1]>2&&cd[0]-frame<80&&money<(u.cost+units[p.ids[0]].cost)*100)continue;
+  if(p.mode==19&&k==1&&qty[1]>=2&&cd[0]-frame<45&&money<(u.cost+units[p.ids[0]].cost)*100)continue;
+  int value=u.cost;
+ if((qty[k]&1)&&gem(id)==10)value=(value*70+99)/100;
+  if((qty[k]&1)&&gem(id)==12)value=(value*80+99)/100;
+ if(money<value*100){
+   if((p.mode/10000==40||p.mode/10000==45||p.mode/10000==46||p.mode==1||p.mode==7||p.mode/10000==17||p.mode/10000==24)&&k==0)break;
+   continue;
+  }
+  if((stress==3||stress==5||stress==6)&&rnd(4)>0)break;
+  if((stress==8||stress==9||stress==10||stress==11||stress==12||stress==13)&&rnd(3)>0)break;
+  if(stress>=45&&stress!=71&&stress!=79&&stress!=80&&stress!=81&&stress!=82&&stress!=86&&stress!=45&&stress!=54&&stress!=61&&stress!=62){
+   if(rnd(stress==72||stress==74||stress==77||stress==83||stress==88?3:stress==46||stress==53?3:stress==47||stress==50||stress==51?4:5)>0)break;
+ }
+ money-=value*100;add(u,mybase+100,10000,10000);
+  int gap=(stress==4?6:stress==3?rnd(6):stress==5?rnd(4):stress==6?rnd(6):0);
+  if(stress==8||stress==9||stress==10)gap=rnd(5);
+  if(stress==11)gap=rnd(9);
+  if(stress==12)gap=4;
+  if(stress==13)gap=rnd(4);
+ if(stress>=14&&stress<=17)gap=3*(stress-13);
+ if(stress==18)gap=rnd(8);
+ if(stress==19)gap=rnd(4);
+ if(stress==20)gap=rnd(8);
+ if(stress==21)gap=rnd(5);
+ if(stress==22)gap=rnd(7);
+ if(stress==23)gap=rnd(5);
+ if(stress==24)gap=rnd(6);
+  if(stress>=25)gap=rnd(5);
+  if(stress>=39)gap=rnd(7);
+  if(stress==44)gap=3+rnd(7);
+  if(stress==33)gap=6+rnd(6);
+  if(stress==34)gap=3+rnd(7);
+ if(stress>=45)gap=stress==45||stress==54?0:stress==46||stress==53?rnd(4):stress==48||stress==49?5+rnd(8):stress==61?15:stress==62?30:rnd(7);
+  if(stress>=71)gap=(stress==71||stress==79||stress==80||stress==81||stress==82||stress==86||stress>=96?0:stress==73||stress==75?rnd(7):stress==78?6+rnd(6):rnd(4));
+  int cdval=(!(qty[k]&1)&&gem(id)==11)?max(60,(u.cd*85+99)/100):u.cd;
+ if((qty[k]&1)&&gem(id)==13)act.back().refund=u.cost*50;
+  if((qty[k]&1)&&gem(id)==14)act.back().refund=u.cost*30;
+  cd[k]=frame+cdval+gap;qty[k]++;res.action[k]++;
+  lock=frame+(stress==44?9:stress>=14? (stress<=17?3*(stress-13):4+rnd(6)):stress>=3?3:1);if(stress>=45)lock=frame+(stress==45||stress==54?2:stress==46||stress==53?3+rnd(4):stress==48||stress==49?6+rnd(8):5+rnd(6));
+ if(stress>=71)lock=frame+(stress==71||stress==79||stress==80||stress==81||stress==82||stress==86||stress>=96?2:stress==73||stress==75?5+rnd(5):stress==78?7+rnd(5):3+rnd(4));
+ if(p.mode/10000==18||p.mode/10000==25){
+  if(qty[k]==1&&k==0)nextBuy[1]=frame+p.mode%10000;
+ }
+ if(id==25&&res.mFirst<0)res.mFirst=frame;res.casts++;if(res.firstspawn<0)res.firstspawn=frame;
+  break;
+ }
+ }
+ float basepos(const Actor&a)const{return a.dir>0?mybase:enemybase;}
+ bool close(const Actor&a)const{
+ auto*s=a.d->s;float d=(basepos(a)-a.pos)*a.dir;
+ if(d<=s[5]&&!(a.d->enemy&&r.enemybase&&a.base)){
+  if(!s[45]||s[44]<=0||d<=s[44]||s[45]<0)return true;
+ }
+ for(auto&b:act)if(a.dir!=b.dir&&b.target()){
+  float y=(b.pos-a.pos)*a.dir;
+  if(y>=-s[9]&&y<=s[5])return true;
+ }
+ return false;
+ }
+ void advance(Actor&a){
+ auto*s=a.d->s;
+ if(a.cool>0)--a.cool;
+ if(a.evade>0)--a.evade;if(a.slow>0)--a.slow;if(a.stun>0)--a.stun;if(a.weak>0)--a.weak;if(a.curse>0)--a.curse;
+ if(a.down){if(--a.down==0){a.hp=max(1,a.mx*a.d->ex[4]/100);a.alive=1;a.walking=1;}return;}
+ if(a.dig){if(--a.dig==0){a.pos+=a.dir*a.d->ex[1]/4.;a.pos=min(mybase,max(enemybase,a.pos));a.walking=1;}return;}
+ if(a.kb){
+  if(--a.kb==0){
+   if(a.hp<=0){
+    if(a.dir>0&&a.d->ex[14]&&chance(a.d->ex[14],true)){
+     fx.push_back({a.d,a.pos+(a.d->ex[15]+rnd(a.d->ex[16]))/4.f,1,a.atk[0],0,2,a.d->ex[17],0,0,a.serial,{}});
+    }
+    if(a.revive&&!a.zk){a.down=max(1,a.d->ex[3]);if(a.revive>0)a.revive--;return;}
+    if(a.dir>0&&!a.base){res.kills++;money=min(1650000,money+a.d->drop*(stress==4?370:stress==31?300:395)*(1+a.bonus));log("K",a.d->id,a.serial);}
+    else {log("D",a.d->id,a.serial);money=min(1650000,money+a.refund);}
+    a.del=true;cnt[a.d->enemy]--;return;
+   }
+   if(a.d->ex[12])a.shield=max(a.shield,int(a.d->ex[12]*(a.mx/(double)a.d->s[0])*a.d->ex[13]/100.));
+   a.walking=false;
+  }else{
+   float dx=a.knock/a.kb;if(a.kblen==11&&a.knock>0)dx=a.knock*(2*a.kb-1)/(a.kb*a.kb);if(stress==29||stress==34||stress==40)dx=a.knock*2/(a.kb+1);a.knock-=dx;
+   a.pos-=a.dir*dx;
+   if(a.dir>0)a.pos=max(a.boss?float(stress==5?840:828.5):float(stress==5?600:0),a.pos);
+   else a.pos=min(mybase+800,a.pos);
+  }
+  return;
+ }
+ if(!a.wind&&!a.stun&&(a.walking||stress==19||stress==40)&&!a.base&&!close(a)){
+  a.pos+=a.dir*(a.slow?0.25f:s[2]*.5f);
+  if(a.dir>0)a.pos=min(mybase+10,a.pos);else a.pos=max(enemybase-10,a.pos);
+ }
+ }
+ bool modified(Spec&d,int idx) {return (idx==0&&!d.s[59])||d.s[63+idx];}
+ int damage(Spec&d,Actor&b,int atk,int flags,int kind,bool cursed,int src){
+  auto*s=d.s;auto*t=b.d->s;int shared=d.tg&b.d->tg;
+  bool anti=!d.enemy&&shared&&!cursed,arm=d.enemy&&shared&&!b.curse;
+  bool fruit=shared&FRUIT;
+  bool effect=d.enemy||anti;
+  if(!d.enemy&&s[32]&&!anti)return 0;
+  if(b.evade&&(b.d->enemy||arm||t[105]))return 0;
+  if(kind==1&&(t[46]||t[47]))return 0;
+  if(kind==2&&t[91])return 0;
+  if(kind==3&&t[116])return 0;
+  if((b.d->enemy||arm)&&chance(t[84],b.d->enemy)){b.evade= (stress!=32&&arm&&fruit)?(t[85]*6/5):t[85];return 0;}
+  if(d.enemy&&t[105]&&(d.tg&BEAST)&&chance(t[106])){b.evade=t[107];return 0;}
+  double h=atk;
+  if(anti){if(s[23])h*=(gem(d.id)==9&&(shared&1))?2.1:fruit?1.8:1.5;if(s[30])h*=fruit?4:3;if(s[81])h*=fruit?6:5;}
+  if(arm){if(t[23])h*=fruit?.4:.5;if(t[29])h*=fruit?.2:.25;if(t[80])h*=fruit?1./7:1./6;}
+  if(!d.enemy){
+   if(s[97]&&(b.d->tg&BARON))h*=1.6;
+   if(s[105]&&(b.d->tg&BEAST))h*=2.5;
+   if(s[111]&&(b.d->tg&SAGE))h*=1.2;
+   if(s[53]&&(b.d->tg&WITCH))h*=5;
+   if(s[77]&&(b.d->tg&EVA))h*=5;
+  }else{
+   if(t[97]&&(d.tg&BARON))h*=.7; if(((p.snip>>1)&(1|2|4|32|64|128|256))&d.tg)h*=.85;
+   if(t[105]&&(d.tg&BEAST))h*=.6;
+   if(t[111]&&(d.tg&SAGE))h*=.5;
+   if(t[53]&&(d.tg&WITCH))h*=.05;
+   if(t[77]&&(d.tg&EVA))h*=.10;
+  }
+  if(d.enemy){
+ int m=gem(b.d->id);
+ if((m==1&&(d.tg&1))||(m==2&&(d.tg&2))||(m==3&&(d.tg&32))||(m==4&&(d.tg&512)))h*=0.80;
+ if(m==9&&(d.tg&1)&&arm)h*=.9;
+ if((p.snip&4096)&&kind==2)h*=.85;
+ }
+ if(flags&2)h*=(100+s[83])*.01;
+  if(flags&1)h*=2;
+  else if((!d.enemy&&(b.d->tg&METAL))||(d.enemy&&t[43]))h=atk>0?1:0;
+  if(b.barrier){if((flags&4)||h>b.barrier){b.barrier=0;if(!(flags&4))return 0;}else return 0;}
+  if(b.shield){if(flags&8)b.shield=0;else{b.shield=max(0,b.shield-int(h));return 0;}}
+  if(effect){
+   double time=anti&&fruit?1.2:1.;
+   if((!d.enemy&&!s[111]&&(b.d->tg&SAGE))||(d.enemy&&(d.tg&SAGE)&&t[111]))time*=.3;
+   if((flags&16)&&!t[48])b.shove=anti&&fruit?3:1;
+   if((flags&32)&&!t[49])b.stun=max(b.stun,int(s[26]*time));
+   if((flags&64)&&!t[50])b.slow=max(b.slow,int(s[28]*time));
+   if((flags&128)&&!t[51]){b.weak=max(b.weak,int(s[38]*time*((p.snip&8192)&&d.enemy?.85:1.)));b.weaken=s[39];}
+   if((flags&256)&&!t[79])b.curse=max(b.curse,int(s[93]*time));
+   if((flags&512)&&!t[90])h+=b.mx*d.ex[11]/100.;
+   if((flags&1024)&&!t[75]){b.warp=d.ex[8]/4;b.wtime=d.ex[7]+(stress==5?28:stress==3?14:22);}
+  }
+  if(s[52]||s[98])b.zk=true;
+  if(s[33])b.bonus=1;
+  int val=(int)(h+.00001);
+  b.pending+=val;
+  if(val>0){
+   if(res.firsthit<0&&!d.enemy)res.firsthit=frame;
+   if(d.enemy)res.maxtaken=max(res.maxtaken,val);
+   if(trace)log(d.enemy?"*e":"*u",d.id,src,b.d->id,b.serial,b.pos,val,b.hp-b.pending,kind);
+  }
+  return val;
+ }
+ int fflags(Spec&d){
+  int*s=d.s,flags=0;
+  const int arr[]={s[31],s[82],s[70],s[95],s[24],s[25],s[27],s[37],s[92],d.ex[10],d.ex[6]};
+  for(int i=0;i<11;i++)if(chance(arr[i],d.enemy))flags|=1<<i;
+  return flags;
+ }
+ void strike(Actor&a,int j){
+  auto&d=*a.d;auto*s=d.s;int dir=a.dir;int raw=a.atk[j];bool cursed=a.curse,proc=modified(d,j);
+  if(a.weak)raw=raw*a.weaken/100;
+  if(s[40]&&(long long)a.hp*100<=(long long)a.mx*s[40])raw+=raw*s[41]/100;
+  int idx=(j>0&&s[99+(j-1)*3])?100+(j-1)*3:44;
+  bool ld=s[idx+1]!=0;
+  float low=ld?min(s[idx],s[idx]+s[idx+1]):-s[9],high=ld?max(s[idx],s[idx]+s[idx+1]):s[5];
+  float bas=(basepos(a)-a.pos)*dir;
+  bool castle=(dir>0||!r.enemybase)&&bas<=high&&(ld||bas>=low);
+  if(stress==5&&ld&&bas<low)castle=false;
+  int flags=proc?fflags(d):0;if(stress==24&&!d.enemy)flags&=~16;
+  int list[NM];int n=0;float nearest=castle?bas:1e8;
+  for(int i=0;i<(int)act.size();i++){auto&b=act[i];if(b.dir==dir||!b.target())continue;
+   float dis=(b.pos-a.pos)*dir;if(dis<low||dis>high)continue;
+   if(!d.enemy&&s[32]&&(!(d.tg&b.d->tg)||cursed))continue;
+   if(!s[12]){
+    if(dis>nearest)continue;
+    if(dis==nearest){if(stress==5&&d.enemy&&castle)continue;if(rnd(n+1+castle))continue;}
+    n=0;nearest=dis;castle=false;
+   }list[n++]=i;
+  }
+  for(int i=0;i<n;i++)damage(d,act[list[i]],raw,flags,0,cursed,a.serial);
+  if(castle){int h=raw*(s[34]?4:1);if(flags&1)h*=2;if(flags&2)h=int((long long)h*(100+s[83])/100);
+   if(dir>0){if(baseStrike<0)baseStrike=frame;bhp-=h;log("ally",d.id,a.serial,h);}else{
+    if(!r.guard||res.kills>0)ehp-=h;
+    if(res.first<0)res.first=frame;
+    if(d.id==25&&res.mHit<0)res.mHit=frame;res.basehits++;log("castle",d.id,a.serial,h,a.pos);
+   }
+  }
+  if(castle||n){
+   int fl=flags+(cursed?2048:0);
+   if(proc&&chance(s[35],d.enemy)&&(stress!=13||d.enemy))fx.push_back({&d,a.pos,dir,s[94]?raw/5:raw,0,1,s[36],s[94],fl,a.serial,{}});
+   if(proc&&chance(s[86],d.enemy))fx.push_back({&d,a.pos+dir*(s[87]+rnd(s[88]))/4.f,dir,s[108]?raw/5:raw,0,2,s[89],0,fl,a.serial,{}});
+   if(proc&&chance(s[113],d.enemy)&&(n||(stress!=7&&stress!=41&&stress!=42&&stress!=58&&stress!=96))){
+    float point=a.pos+dir*(s[114]+rnd(s[115]))/4.f;
+    for(int st=0;st<3;st++)fx.push_back({&d,point,dir,raw,-st*10,3,st,0,fl,a.serial,{}});
+   }
+  }
+ }
+ void effects(){
+  for(auto&f:fx){
+   int t=++f.age;
+   float lo,hi;int mul=100;
+   if(f.kind==1){
+    int delay=stress==3||stress==91?7:stress==92?3:5,it=f.span?1:3;if(t<delay||(t-delay)%it)continue;
+    int lev=(t-delay)/it;if(lev>=f.val){f.kind=0;continue;}
+    lo=(f.dir>0?-32.75f:-67.5f)+lev*200;hi=lo+(f.dir>0?500:400);
+   }else if(f.kind==2){
+    if(t<(stress==38?12:15))continue;
+    if(t>=(stress==38?12:15)+20*f.val){f.kind=0;continue;}
+    lo=-250;hi=125;if((t-(stress==38?12:15))%20==0)f.hit.clear();
+   }else{
+    int pre=stress==98||stress==5||stress==55?12:stress==97||stress==3||stress==56?10:11;
+    if(t<pre)continue;
+    if(t>pre+(stress==23||stress==42?0:stress==7?9:stress==57?15:14)){f.kind=0;continue;}
+    int z=f.val;
+    lo=z?-25+z*100:0;hi=75+z*100;mul=100-z*30;
+   }
+   for(auto&b:act){
+    if(b.dir==f.dir||!b.target()||b.base)continue;
+    float pos=(b.pos-f.x)*f.dir;if(f.kind==3)pos=abs(pos);
+    if(pos<lo||pos>hi)continue;
+    if(f.kind==1&&b.d->s[47]){f.kind=0;break;}
+    if(find(f.hit.begin(),f.hit.end(),b.serial)!=f.hit.end())continue;
+    f.hit.push_back(b.serial);damage(*f.d,b,int((long long)f.atk*mul/100),f.flg,f.kind,f.flg&2048,f.src);
+   }
+  }fx.erase(remove_if(fx.begin(),fx.end(),[](auto&f){return !f.kind;}),fx.end());
+ }
+ void swing(Actor&a){
+  if(!a.target())return;auto&d=*a.d;auto*s=d.s;
+  if(!a.wind){
+   if(close(a)){
+    a.walking=0;
+    if(!a.stun&&!a.cool){
+     if(a.burrows&&abs(basepos(a)-a.pos)>s[5]){log("dig",a.d->id,a.serial,a.pos);a.dig=(stress==89?55:stress==90?18:35)+max(0,d.ex[1])/max(1,s[2]*2);if(a.burrows>0)a.burrows--;return;}
+     a.wind=1;
+    }
+   }else a.walking=1;
+  }
+  if(a.wind&&!a.stun){
+   if(a.wind==max(1,s[13]))strike(a,0);
+   if(a.atk[1]&&a.wind==s[61])strike(a,1);
+   if(a.atk[2]&&a.wind==s[62])strike(a,2);
+   int last=a.atk[2]?s[62]:a.atk[1]?s[61]:s[13];
+   if(a.wind==last){a.cool=max(0,s[4]*2+((stress==19||stress==39)&&s[4]?1:0));}
+   if(++a.wind>d.anim){
+    a.wind=0;
+    if(a.glass){a.hp=0;a.alive=false;a.kb=1;}
+   }
+  }
+ }
+ void post(Actor&a,bool shock){
+  if(a.del||a.down||a.dig||a.kb>0)return;
+  auto*s=a.d->s;
+  int ext=(long long)a.hp*max(1,s[1])%a.mx;if(!ext)ext=a.mx;
+  bool hb=(a.pending>0&&(long long)a.pending*max(1,s[1])>=ext);
+  a.hp-=a.pending;a.pending=0;if(a.hp>0){a.zk=false;a.bonus=0;}
+  if(a.base){ehp=a.hp;return;}
+  if(a.hp<=0&&!a.lethal&&chance(s[42],a.dir>0)){a.lethal++;a.hp=1;}
+  int k=0;float delta=0;
+  if(a.hp<=0||hb){k=23;delta=stress==5?330:345;}
+  else if(a.wtime){k=a.wtime;delta=a.warp;log("warp",a.d->id,a.serial,delta);}else if(a.shove==3){k=11;delta=214.5;}else if(a.shove==2){k=11;delta=55;}else if(a.shove&&!s[48]){k=11;delta=165;}
+  if(!k&&shock&&a.dir<0&&!s[56]){k=47;delta=705;}
+  a.shove=0;a.wtime=0;
+  if(k){
+   a.kb=k+(stress==94||stress==5||stress==11||stress==39?1:0);a.knock=delta;a.kblen=k;a.wind=0;a.walking=0;
+   if(a.hp<=0)a.alive=false;
+   if(a.hp<=0&&a.dir>0&&((r.name=="他-17-0"&&a.d->id==606)||(r.name=="他-18-0"&&a.d->id==607)||(r.name=="開眼-62-0"&&a.d->id==40)||(r.name=="零レ-165-0"&&a.d->id==416)||(r.name=="真レ-43-1"&&a.d->id==430)||(r.name=="真レ-259-1"&&a.d->id==46)||(r.name=="真レ-178-1"&&a.d->id==426)||(r.name=="零レ-27-1"&&a.d->id==56)||(r.name=="零レ-82-1"&&a.d->id==207))&&res.ko<0)res.ko=frame;if(trace)log(a.hp<=0?"fatal":"kb",a.d->id,a.serial,a.hp,a.pos,delta);
+  }
+ }
+ void sniper(){
+  if(!(p.snip&1))return;
+  if(frame==hitshot){for(auto&v:act)if(v.serial==hitid&&v.target()){if(v.barrier>0||v.shield>0)break;v.pending+=(v.d->tg&METAL)?1:(stress==4?10600:maxhp/20);v.shove=2;log("shot",v.d->id);break;}}
+  // Sniper timing. A shot already in flight still lands.
+  int sw=(p.snip>>10)&3;
+  if((sw==1&&!res.casts)||(sw==2&&!firstgate)||(sw==3&&firstgate))return;
+  if(frame<fire)return;
+  float x=-999;int chosen=0;
+  for(auto&v:act)if(v.dir>0&&v.target()&&!v.base&&v.pos>x&&v.d->id!=23){chosen=v.serial;x=v.pos;}
+  if(chosen){hitid=chosen;fire=frame+(stress==3?340:stress==5?308:stress==30?392:stress==68||stress==84?315:stress==69||stress==85?355:325);hitshot=frame+10+int((mybase-x+600)/375);}
+ }
+ Results run(){
+  if(r.enemybase)for(auto&w:r.w)if(w.id==r.enemybase){add(enemies[w.id],800,w.mul*r.mul,w.am*r.mul,w.boss,true);ehp=act.back().hp;break;}
+  for(frame=1;frame<=limit;frame++){
+   if(stress==52&&frame%10==0)money=max(0,money-250);
+   // Buy before this frame's natural income.
+   if(stress==63)money=min(1650000,money+835);
+   bool shock=spawn();if(shock){res.shock++;log("shock");}
+   buy();
+   if(stress!=63)money=min(1650000,money+(stress==4?810:835));
+   if(act.empty()&&fx.empty())continue;
+   if(stress==76||stress==39||stress==5||stress==11||stress==19||stress==34){for(int j=int(act.size())-1;j>=0;j--)advance(act[j]);}
+   else if(stress==53||stress==93)for(auto&v:act)advance(v);
+   else {
+    for(auto&v:act)if(v.dir<0)advance(v);
+    for(auto&v:act)if(v.dir>0)advance(v);
+   }
+   if(shock&&(stress==22||stress==41))for(auto&v:act)post(v,true);
+   for(auto&v:act)if(v.dir<0)swing(v);
+   for(auto&v:act)if(v.dir>0)swing(v);
+   if(!fx.empty())effects();
+   if(res.first>0&&!firstgate)firstgate=res.first;
+   // Cannon timing is a sensitivity test. The trigger is measured from the first castle hit or from the start.
+   if(p.snip>=16384){
+    int cp=p.snip/16384,ty=cp/10000,lag=cp%10000;int offset=(stress==71||stress==79||stress==80)?0:((seed%17)-8);
+    int due=(ty==3?0:firstgate)+lag+offset;
+    if(!shotFrame&&(ty==3||firstgate>0)&&frame>=max(951,due)){
+      shotFrame=frame;log("fire",ty);
+    }
+    if(shotFrame&&ty==1){
+      for(auto&v:act)if(v.dir>0&&v.alive&&!v.kb&&!v.down&&(v.d->tg&ZOM)&&v.stage!=66){
+        float reach=332.5f+200.f*((frame-shotFrame-18)/3);
+        if(frame-shotFrame>=18&&mybase-v.pos<=reach&&mybase-v.pos>=reach-400){
+          v.stage=66;v.pending+=int(v.mx*(v.dig?.40:.15));v.zk=true;v.dig=0;v.stun=max(v.stun,75);v.shove=1;log("angel",v.d->id,v.serial,v.pos);
+        }
+      }
+    }
+    if(shotFrame&&(ty==2||ty==3)&&frame==shotFrame+27){
+      float x=mybase;for(auto&v:act)if(v.dir<0&&v.alive)x=min(x,v.pos);
+      for(auto&v:act)if(v.dir>0&&v.target()&&v.pos<=x&&v.pos>=x-500){
+        if(!v.d->s[49])v.stun=max(v.stun,90);
+        v.pending+=v.d->tg&METAL?1:2200;log("zap",v.d->id,v.serial,v.pos);
+      }
+    }
+   }
+   sniper();
+   for(auto&v:act)post(v,shock&&stress!=22&&stress!=41);
+   res.maxu=max(res.maxu,cnt[0]);res.maxe=max(res.maxe,cnt[1]);
+   act.erase(remove_if(act.begin(),act.end(),[](auto&v){return v.del;}),act.end());
+   if(ehp<=0&&!savedCastle){
+    for(int j=0;j<(int)lines.size();++j)if(r.w[j].boss>0&&lines[j].rem>0&&lines[j].rem<INF){ehp=1;savedCastle=true;break;}
+   }
+   if(ehp<=0||bhp<=0)break;
+   if(limit<=5400&&frame>1300&&p.ids.size()==1&&!cnt[0]&&cd[0]>limit&&fx.empty())break;
+  }
+  res.frame=min(frame,limit);res.win=ehp<=0&&bhp>0;res.mine=bhp;res.base=ehp;return res;
+ }
+};
+Plan parse(string txt,int mode=0,int delay=0,int orb=0,int snip=0){
+ Plan a;a.mode=mode;a.delay=delay;a.orb=orb;a.snip=snip;replace(txt.begin(),txt.end(),',',' ');stringstream ss(txt);int i;while(ss>>i)a.ids.push_back(i);return a;
+}
+string joinids(const vector<int>&aa){string x;for(int i:aa)x+=(x.empty()?"":",")+to_string(i);return x;}
+void show(const Stage&r,const Plan&p,const Results&res,int sd,int stress,ostream&f){
+ f<<r.name<<" "<<joinids(p.ids)<<" "<<p.mode<<" "<<p.delay<<" "<<p.orb<<" "<<p.snip<<" "<<sd<<" "<<stress<<" "<<res.win<<" "<<res.frame<<" "<<res.mine<<" "<<res.base<<" "<<res.first<<" "<<res.firstspawn<<" "<<res.firsthit<<" "<<res.kills<<" "<<res.casts<<" "<<res.hard<<" "<<res.shock<<" "<<res.maxe<<" "<<res.maxu<<" "<<res.basehits<<" ";
+ for(int i=0;i<(int)p.ids.size();i++){if(i)f<<",";f<<res.action[i];}f<<" "<<res.mHit<<" "<<res.ko<<" "<<res.mFirst<<"\n";
+}
+int main(int argc,char**argv){
+ read();if(argc<2)return 1;string kind=argv[1];int tf=argc>2?atoi(argv[2]):5400;
+ if(kind=="trace"||kind=="play"){
+  string k,ids;int mode,d,o,n,seed,z;while(cin>>k>>ids>>mode>>d>>o>>n>>seed>>z){
+   Plan pl=parse(ids,mode,d,o,n);auto&r=st.at(indexer.at(k));
+   for(auto q:pl.ids)if(units[q].period<1)throw runtime_error("bad cat");
+   auto v=Sim(r,pl,tf,seed,z,kind=="trace").run();show(r,pl,v,seed,z,cout);
+  }return 0;
+ }
+ if(kind=="batch"){
+  string k,ids;int mode,d,o,n,seed,z;
+  struct Task{int i;Plan p;int sd,z;};
+  vector<Task>q;
+  while(cin>>k>>ids>>mode>>d>>o>>n>>seed>>z)q.push_back({indexer.at(k),parse(ids,mode,d,o,n),seed,z});
+  vector<Results>out(q.size());
+  #pragma omp parallel for schedule(dynamic,20)
+  for(size_t j=0;j<q.size();j++){auto&v=q[j];out[j]=Sim(st[v.i],v.p,tf,v.sd,v.z).run();}
+  for(size_t j=0;j<q.size();j++){auto&v=q[j];show(st[v.i],v.p,out[j],v.sd,v.z,cout);}
+  return 0;
+ }
+}
