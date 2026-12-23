@@ -12,7 +12,7 @@ const NGC={parts:{}};
 try{document.documentElement.dataset.theme=localStorage.getItem('ngc.theme')||''}catch(e){}
 if(!document.documentElement.dataset.theme)document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'
 </script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261223">
 </head>
 <body>
 <header><div class="wrap top" id="top"></div></header>
@@ -29,7 +29,7 @@ if(!document.documentElement.dataset.theme)document.documentElement.dataset.them
 <div id="toast" role="status"></div>
 <button id="toTop" data-act="up" aria-label="맨 위로" hidden></button>
 <noscript>이 페이지의 검색과 모의전 기록을 보려면 JavaScript를 허용해 주세요.</noscript>
-<script defer src="calendar.js"></script>
+<script defer src="calendar.js?v=20261223"></script>
 <script defer src="data/base0.js"></script>
 <script defer src="data/base1.js"></script>
 <script defer src="data/base2.js"></script>
@@ -43,6 +43,10 @@ if(!document.documentElement.dataset.theme)document.documentElement.dataset.them
 <script defer src="data/base10.js"></script>
 <script defer src="data/base11.js"></script>
 <script defer src="data/base12.js"></script>
-<script defer src="app.js"></script>
+<script defer src="data/base13.js"></script>
+<script defer src="data/base14.js"></script>
+<script defer src="data/base15.js"></script>
+<script defer src="lab.js?v=20261223"></script>
+<script defer src="app.js?v=20261223"></script>
 </body>
 </html>

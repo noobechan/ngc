@@ -37,7 +37,7 @@ struct Results{
 unsigned long long det(unsigned x){return (x+1ULL)*2654435761ULL;}
 struct Sim {
  const Stage&r;const Plan&p;const int limit,stress;bool trace;int seed;unsigned state;
- bool savedCastle=false; int nextBuy[10]={},baseStrike=-1; int maxhp=236000;int timed=0,firstgate=0,shotFrame=0;int frame=0,money=0,bhp=236000,ehp,serial=0,cnt[2]={},firstWait=0,lock=0,spawnlock=0,fire=300,hitshot=-1,hitid=-1;
+ bool savedCastle=false; int nextBuy[10]={},baseStrike=-1,firstKill=-1; int maxhp=236000;int timed=0,firstgate=0,shotFrame=0;int frame=0,money=0,bhp=236000,ehp,serial=0,cnt[2]={},firstWait=0,lock=0,spawnlock=0,fire=300,hitshot=-1,hitid=-1;
  int cd[10]={},qty[10]={};float mybase,enemybase=800;int uidLo;
  vector<Spawn> lines;vector<Actor> act;vector<Eff>fx;
  Results res;
@@ -143,6 +143,16 @@ struct Sim {
     if(op==69&&k==n-1&&cnt[1]<t&&!qty[k])continue;
     if(op==70&&k<n-1&&qty[k]&&!qty[n-1]&&money<100*(u.cost+units[p.ids[n-1]].cost))continue;
     if(op==71&&k==n-1&&!qty[k]&&(!res.shock||frame<firstgate+t))continue;
+    // Counterattack after a reward, lure to a visible distance, or save for an expensive slot.
+    if(op==72&&k==n-1&&(firstKill<0||frame<firstKill+t))continue;
+    if(op==73&&k==n-1&&!qty[k]){
+      bool near=false;
+      for(auto&v:act)if(v.dir>0&&v.target()&&!v.base&&v.d->id!=23&&
+          (mybase-v.pos)*100<=(mybase-enemybase)*t){near=true;break;}
+      if(!near)continue;
+    }
+    if(op==74&&k<n-1&&qty[k]>=t&&cd[n-1]<frame+180&&money<100*(u.cost+units[p.ids[n-1]].cost))continue;
+    if(op==75&&k<n-1&&qty[k]&&!firstgate&&frame<cd[k]+t)continue;
     if(op==30&&k==0&&qty[0]>=t && !qty[1])continue;
     if(op==31&&k==0&&qty[0]>=t && !qty[1])continue;
     if(op==31&&k==1&&qty[0]<t)continue;
@@ -292,7 +302,7 @@ struct Sim {
      fx.push_back({a.d,a.pos+(a.d->ex[15]+rnd(a.d->ex[16]))/4.f,1,a.atk[0],0,2,a.d->ex[17],0,0,a.serial,{}});
     }
     if(a.revive&&!a.zk){a.down=max(1,a.d->ex[3]);if(a.revive>0)a.revive--;return;}
-    if(a.dir>0&&!a.base){res.kills++;money=min(1650000,money+a.d->drop*(stress==4?370:stress==31?300:395)*(1+a.bonus));log("K",a.d->id,a.serial);}
+    if(a.dir>0&&!a.base){res.kills++;if(firstKill<0)firstKill=frame;money=min(1650000,money+a.d->drop*(stress==4?370:stress==31?300:395)*(1+a.bonus));log("K",a.d->id,a.serial);}
     else {log("D",a.d->id,a.serial);money=min(1650000,money+a.refund);}
     a.del=true;cnt[a.d->enemy]--;return;
    }

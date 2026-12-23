@@ -57,6 +57,31 @@ const NGCtime=(()=>{
   for(const rule of ds.rules.get(map)||[])end=Math.max(end,active(rule,c,ds.ver));
   return {ok:!!end,type:end?'live':'closed',ex,end}
  }
+ // Check only actual start boundaries. This also handles non-hourly event openings.
+ function stampTime(stamp) {
+  const date=Math.floor(stamp/10000), hhmm=stamp%10000;
+  return Date.UTC(Math.floor(date/10000),Math.floor(date/100)%100-1,date%100,Math.floor(hhmm/100)-9,hhmm%100);
+ }
+ function upcoming(row,ds,ms,days=7) {
+  const cur=availability(row,ds,clock(ms),ms);
+  if(cur.type!=='closed')return null;
+  const map=parents[row[11]]??row[11],times=new Set(), start=Math.floor((ms+32400000)/86400000)*86400000-32400000, limit=ms+86400000*days;
+  function put(x){if(x>ms&&x<=limit)times.add(x)}
+  for(const rule of ds.rules.get(map)||[]){
+   if(ds.ver<rule.min||ds.ver>rule.max||rule.to<=clock(ms).stamp||rule.from>clock(limit).stamp)continue;
+   put(stampTime(rule.from));
+   for(const b of rule.blocks){
+    const offsets=new Set([0,...b.hours.map(h=>h[0]),...b.periods.map(p=>p[1])]);
+    for(let i=0;i<=days;i++)for(const z of offsets)put(start+i*86400000+(Math.floor(z/100)*60+z%100)*60000)
+   }
+  }
+  for(const m of ds.manual)if(+m.id===map||m.map===row[2]||m.map===row[32])put(Date.parse(m.start));
+  for(const at of [...times].sort((a,b)=>a-b)){
+   const v=availability(row,ds,clock(at),at);
+   if(v.ok)return {at,end:v.end,ex:v.ex}
+  }
+  return null
+ }
  function csv(text){
   let opts={};for(const s of text.split(/\r?\n/)){const [id,stars]=s.split(',');if(/^\d+$/.test(id)&&/^\d+$/.test(stars))opts[id]=+stars}
   if(Object.keys(opts).length<1000||!opts[13000]||!opts[34000])throw Error('Incomplete map list');
@@ -76,6 +101,6 @@ const NGCtime=(()=>{
   compile(info);
   return info
  }
- return {clock,parse,active,compile,availability,csv,update};
+ return {clock,parse,active,compile,availability,csv,update,upcoming,stampTime};
 })();
 if(typeof module!=='undefined')module.exports=NGCtime;

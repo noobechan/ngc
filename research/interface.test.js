@@ -1,0 +1,33 @@
+const fs=require('fs'), vm=require('vm'),A=require('assert');
+const html=fs.readFileSync(require('path').join(__dirname,'../ngc.html'),'utf8'),els={},e=()=>({addEventListener(){},value:0,hidden:false,open:false,style:{},src:'logo',appendChild(){},querySelector(){return this},querySelectorAll(){return []},showModal(){this.open=true},close(){this.open=false},insertAdjacentHTML(p,s){this.innerHTML+=s},classList:{toggle(){},add(){},remove(){}}});
+const ct=vm.createContext({console,Date,Intl,setInterval:()=>0,setTimeout,clearTimeout,document:{getElementById:id=>id==='frame'&&!(els.inside?.innerHTML||'').includes('id="frame"')?null:(els[id]??=e()),documentElement:{dataset:{}},querySelectorAll:()=>[],addEventListener(){}},matchMedia:()=>({matches:false}),window:{addEventListener(){},scrollTo(){}},location:{href:'http://localhost/'},history:{pushState(){}},navigator:{onLine:false,language:'ko-KR'},localStorage:{getItem(){return null},setItem(){}}});
+for(let s of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(s[1],ct);
+let run=s=>vm.runInContext(s,ct);
+console.log(run('[result.length,all.length,pc(1,30000),D.T.length]'))
+A.equal(run('result.length'),35);A.equal(run('D.T.length'),781);A.equal(run('pc(1,30000)'),'0.003333%')
+run('state.outcome="solo";render()');console.log(run('result.map(z=>z.id)'))
+A(els.results.innerHTML.includes('0.003333%'));
+run('reset();state.q="각무";render()');A(run('result.length')>0);
+run('reset();state.reg="kr";render()');console.log('kr',run('result.length'))
+run('state.reg="ja";render()');console.log('jp',run('result.length'));run('reset();state.page="calendar";render()');A(run('result.length')>400);
+run('state.page="records";render()');A.equal(run('result.length'),781);
+run('for(let t of D.T)if(!grouped[t[0]])baseline(t);for(let c of all){const t=R[c.k];fixed(t,c);tests(t,c);archivePanel(c);const ch=c.files.map(i=>D.parts[i][c.id]);if(ch.flatMap(a=>a[0]).length!==c.nv)throw Error(c.id);if(!c.r[0].n)throw Error("missing");for(let [v,old]of ch){for(let row of [...v,...old])if(!(row[5]>0&&row[6]>=row[5]))throw Error("bad numerator")}}');
+run('for(let k in grouped){let c=grouped[k][0];compare(R[k],c);detail(c.id);detail(c.id,"tests");}');console.log('PASS')
+for(const lang of [false,true]){
+ run('jp='+lang+';reset();topPage("candidates");state.outcome="fresh";state.perDeck=true;render();');
+ A.equal(run('result.length'),11);
+ run('state.outcome="near";render()');A.equal(run('result.length'),47);
+ run('reset();state.outcome="yes";state.perDeck=true;render()');
+ A.equal(run('result.length'),31);
+ for(const p of ['','0','1','2']){
+  run('precision='+JSON.stringify(p)+';state.outcome="";state.perDeck=true;render();');
+  A(run('result.every(z=>{const [w,n]=sample(z.c);return w>=0&&w<=n&&(!z.c.r[0].pre||!precision||z.c.r[0].bg[+precision]<=n)})'));
+  run('result.forEach(z=>matrixRow(z))');
+ }
+ run('reset();for(const c of all){const t=R[c.k];for(const r of replayChoices(c).keys()){const out=practicePanel(c,r);if(!out.includes("cmdRows"))throw Error("missing controls");paintClock()}duelPanel(c);stratGrid(c);if(c.r[0].w&&!replayChoices(c).length)throw Error("missing replay")}');
+ run('detail("強襲-45-0|25","replay");seekTo(1022)');
+ A.equal(els.playclock.textContent,'00:34.07');A.equal(run('replay.actions[1][0]'),1256);
+ run('seekTo(1256)');A.equal(els.playclock.textContent,'00:41.87');
+ run('topPage("calendar");calendarView="week";render()');
+}
+console.log('Both languages, deck filters, playback, timing, HP and scenario displays passed');

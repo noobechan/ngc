@@ -5,6 +5,8 @@ root=Path(__file__).resolve().parent
 parser=argparse.ArgumentParser()
 parser.add_argument('--all',action='store_true',help='Run every validation batch, including paired front stages')
 parser.add_argument('--stage',help='Replay all batches for one stage key, e.g. 強襲-45-0')
+parser.add_argument('--new',action='store_true',help='Reproduce the new fixed-plan trials')
+parser.add_argument('--grid',action='store_true',help='Replay the input/cannon timing matrix')
 args=parser.parse_args()
 rows=json.loads((root/'checks.json').read_text(encoding='utf8'))
 env=dict(os.environ,OMP_NUM_THREADS=os.environ.get('OMP_NUM_THREADS','6'))
@@ -17,7 +19,19 @@ with tempfile.TemporaryDirectory() as tmp:
     def simulate(lines):
         out=subprocess.run(['./verify','batch','30000'],input=lines,text=True,cwd=tmp,env=env,check=True,stdout=subprocess.PIPE).stdout
         return [line.split()for line in out.splitlines()]
-    if not args.all and not args.stage:
+    if args.grid:
+        grids=json.loads((root/'timing.json').read_text(encoding='utf8'))
+        total=0
+        for cid,(p,n,first,cells) in grids.items():
+            out=simulate(''.join(command([cid.split('|')[0],p[0],p[1],p[2]+dt,p[3],p[4]+dc*16384],first+i,71)
+                                 for dt,dc,w,ex in cells for i in range(n)))
+            assert len(out)==n*len(cells)
+            for i,(dt,dc,w,ex) in enumerate(cells):
+                passed=[int(a[6]) for a in out[i*n:i*n+n] if a[8]=='1']
+                assert len(passed)==w and (passed[0] if passed else None)==ex,(cid,dt,dc)
+            total+=len(out)
+        print('Passed',total,'timing trials')
+    elif not args.all and not args.stage and not args.new:
         q=[r for r in rows if r['example']]
         out=simulate(''.join(command([r['key'],*r['lineup']],*r['example'][:2])for r in q))
         assert len(q)==len(out)
@@ -25,7 +39,7 @@ with tempfile.TemporaryDirectory() as tmp:
             assert int(a[8])==1 and [int(a[i])for i in [6,7,9,12,13,15,16,10,11,14,18,21]]+[a[22]]==r['example'],r
         print('Passed',len(q),'single-stage or back-stage winning examples')
     else:
-        q=[r for r in rows if not args.stage or r['key']==args.stage]
+        q=[r for r in rows if (not args.stage or r['key']==args.stage) and (not args.new or r['seed']>=1350000000 and r['seed']<1590000000)]
         if not q:raise SystemExit('Unknown stage')
         for r in q:
             n=r['trials']
