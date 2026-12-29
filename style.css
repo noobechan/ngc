@@ -416,3 +416,19 @@ dialog.filmMode{width:min(975px,97vw);max-height:95vh;max-height:95dvh}
  .expRow{gap:4px}
  .expRow small{grid-column:1/-1}
 }
+.sheetbar,.sheetInfo,.sheetRetry,.sheetRow{display:flex;align-items:center;gap:7px}
+.sheetbar{justify-content:space-between;min-height:36px;margin:0 0 8px;padding:2px 4px;color:var(--muted);font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
+.sheetInfo,.sheetRetry{background:none;padding:6px 0;color:inherit;line-height:1.35;font-size:inherit;font-weight:inherit}
+.sheetInfo i{width:7px;height:7px;border-radius:50%;background:var(--warn);flex-shrink:0}
+.sheetbar.synced i{background:var(--green)}
+.sheetbar.busy i{background:var(--muted);animation:checkSheet 1s infinite alternate}
+.sheetInfo strong{color:var(--ink);font-weight:850}
+.sheetbar svg{width:14px;height:14px;flex:none}
+.sheetRetry{color:var(--link);gap:4px;flex-shrink:0}
+.sheetRetry:disabled{opacity:.55}
+.sheetRow{padding:13px 0;border-bottom:1px solid var(--line);font-size:14px;gap:12px}
+.sheetRow>div{display:grid;flex:1;gap:5px}.sheetRow b{display:flex;align-items:center;gap:6px}
+.sheetRow strong{color:var(--green)}.sheetRow:last-child{border:none}
+.sheetUnits{padding:10px 0}.sheetUnits .uitems{display:flex;gap:10px;flex-wrap:wrap}
+@keyframes checkSheet{to{opacity:.3}}
+@media(max-width:520px){.sheetbar{font-size:11px;padding:0 1px;gap:4px;margin-bottom:3px}.sheetInfo{gap:5px;flex-wrap:wrap}.sheetInfo svg{display:none}.sheetRetry{min-height:36px}.sheetRow{font-size:13px;gap:7px}}

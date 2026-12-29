@@ -4,9 +4,10 @@ const ct=vm.createContext({console,Date,Intl,setInterval:()=>0,setTimeout,clearT
 for(let s of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(s[1],ct);
 let run=s=>vm.runInContext(s,ct);
 console.log(run('[result.length,all.length,pc(1,30000),D.T.length]'))
-A.equal(run('result.length'),50);A.equal(run('D.T.length'),781);A.equal(run('pc(1,30000)'),'0.003333%')
+A.equal(run('result.length'),43);A.equal(run('D.T.length'),781);A.equal(run('pc(1,30000)'),'0.003333%')
 run('state.outcome="solo";render()');console.log(run('result.map(z=>z.id)'))
-A(els.results.innerHTML.includes('0.003333%'));
+A(run('result.every(z=>z.c.r[0].w===1&&!z.c.done)'));
+run('sheetDialog()');A(els.inside.innerHTML.includes('달성')); run('dismiss()');
 run('reset();state.q="각무";render()');A(run('result.length')>0);
 run('reset();state.reg="kr";render()');console.log('kr',run('result.length'))
 run('state.reg="ja";render()');console.log('jp',run('result.length'));run('reset();state.page="calendar";render()');A(run('result.length')>400);
@@ -15,18 +16,19 @@ run('for(let t of D.T)if(!grouped[t[0]])baseline(t);for(let c of all){const t=R[
 run('for(let k in grouped){let c=grouped[k][0];compare(R[k],c);detail(c.id);detail(c.id,"tests");}');console.log('PASS')
 for(const lang of [false,true]){
  run('jp='+lang+';reset();topPage("candidates");state.outcome="fresh";state.perDeck=true;render();');
- A.equal(run('result.length'),16);
- run('state.outcome="near";render()');A.equal(run('result.length'),44);
+ A.equal(run('result.length'),15);
+ run('state.outcome="near";render()');A.equal(run('result.length'),38);
  run('reset();state.outcome="yes";state.perDeck=true;render()');
- A.equal(run('result.length'),45);
+ A.equal(run('result.length'),run('all.filter(c=>!c.done&&c.r[0].w>0).length'));
  for(const p of ['','0','1','2']){
   run('precision='+JSON.stringify(p)+';state.outcome="";state.perDeck=true;render();');
+  A.equal(run('result.length'),212);A(run('result.every(z=>z.c.units.length<z.t[6])'));
   A(run('result.every(z=>{const [w,n]=sample(z.c);return w>=0&&w<=n&&(!z.c.r[0].pre||!precision||z.c.r[0].bg[+precision]<=n)})'));
   run('result.forEach(z=>matrixRow(z))');
  }
  run('reset();for(const c of all){const t=R[c.k];for(const r of replayChoices(c).keys()){const out=practicePanel(c,r);if(!out.includes("cmdRows"))throw Error("missing controls");paintClock()}duelPanel(c);stratGrid(c);if(c.r[0].w&&!replayChoices(c).length)throw Error("missing replay")}');
- run('detail("強襲-45-0|25","replay");seekTo(1022)');
- A.equal(els.playclock.textContent,'00:34.07');A.equal(run('replay.actions[1][0]'),1256);
+ run('detail("強襲-45-0|25","replay");if(active)throw Error("completed candidate");detail("真レ-13-1|25","replay");seekTo(1022)');
+ A.equal(els.playclock.textContent,'00:34.07');A(run('replay.actions.length>0'));
  run('seekTo(1256)');A.equal(els.playclock.textContent,'00:41.87');
  run('topPage("calendar");calendarView="week";render()');
 }
