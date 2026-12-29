@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path'),vm=require('node:vm');
-const root=path.join(__dirname,'..'), api=require('../calendar.js'), NGC=require('./load.js');
+const root=path.join(__dirname,'..'), api=require('../calendar.js'), NGC=require('./load29.js');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 for(const f of fs.readdirSync(path.join(root,'data')).filter(p=>p.startsWith('run')))vm.runInNewContext(read('data/'+f),{NGC});
 const a=NGC.cal,t=Object.fromEntries(NGC.T.map(x=>[x[0],x]));
@@ -16,7 +16,7 @@ for(const s of ['kr','ja']){
  assert(ok('他-38-0','2026-12-22T19:00'));
  assert(!ok('他-38-0','2026-12-22T21:00'));
  assert.equal(ok('零レ-104-1','2026-12-22T20:00'),s==='ja');
- const ms=date('2026-12-23T18:35');let found=0;
+ const ms=date('2026-12-29T18:35');let found=0;
  for(const row of NGC.T){
   const n=api.upcoming(row,ds,ms);
   if(!n)continue;
@@ -31,8 +31,8 @@ for(const s of ['kr','ja']){
 assert.equal(NGC.T.length,781);
 let count=0,drills=0,tests=0;
 const all=Object.values(NGC.C),valid=all.filter(c=>c.r[0].w);
-assert.equal(all.length,223);assert.equal(new Set(all.map(c=>c.k)).size,35);
-assert.equal(valid.length,31);assert.equal(new Set(valid.map(c=>c.k)).size,23);
+assert.equal(all.length,239);assert.equal(new Set(all.map(c=>c.k)).size,50);
+assert.equal(valid.length,45);assert.equal(new Set(valid.map(c=>c.k)).size,37);
 for(const c of all){
  const runs=c.files.flatMap(i=>NGC.parts[i][c.id][0]);
  assert.equal(runs.length,c.nv);count+=runs.length;
@@ -53,9 +53,9 @@ for(const c of all){
   }
  }
 }
-assert.equal(count,47113);assert.equal(tests,NGC.metrics.tested);
-assert.equal(Object.keys(NGC.drills).length,drills+all.filter(c=>c.scanExample).length);
+assert.equal(count,53672);assert.equal(tests,NGC.metrics.tested);
+assert.equal(Object.keys(NGC.drills).length,drills+all.filter(c=>c.scanExample).length+all.reduce((n,c)=>n+c.r.filter(r=>r.y&&NGC.drills[r.y[0]]).length,0));
 assert.equal(Object.values(NGC.cover).reduce((a,b)=>a+b),NGC.metrics.distinct);
-assert.equal(Object.values(NGC.focus).reduce((a,[n,seed,ls])=>a+n*ls.length,0),NGC.metrics.grid);
+assert.equal(Object.values(NGC.focus).concat(all.map(c=>c.oldGrid).filter(Boolean)).reduce((a,[n,seed,ls])=>a+n*ls.length,0),NGC.metrics.grid);
 for(const [k,[p,x]]of Object.entries(NGC.near))assert(!all.some(c=>c.k===k)&&x[8]>0&&x[8]/t[k][18]<=.55);
 console.log('Passed',count,'conditions,',tests,'tests,',Object.keys(NGC.drills).length,'action logs and',Object.keys(NGC.near).length,'separate near misses');

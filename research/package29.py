@@ -3,7 +3,7 @@ def assemble(include_search):
  orig=read('tests.json');twins=read('twins.json');jobs=legacy()+read('jobs.json')
  base={};arc={};new=[];counts={};stats=[0]*5
  if include_search:
-  stats,counts,arc=read('scans.json');new=read('fresh.json')
+  stats,counts,arc=read('extended.json');new=read('fresh.json')
   for k,v in read('moretests.json').items():
     for o in v:o['policy']=-1;o.pop('original',None)
     orig.setdefault(k,[]).extend(v)
@@ -17,8 +17,8 @@ def assemble(include_search):
      rows.insert(0,p[:5]+[o['w'],o['n'],6,x[1],x[0]]+x[2:8]+[x[-1],p[5],p[6]])
     if not v[0]['w'] and rows:
      a=rows[0];p=[k.split('|')[0]]+a[:5]+a[17:19]
-     win,x=review(p,a[9],71);assert win
-     extras[k]=[a,x];j=[x[0],p,x[0],71,1,x[2]];jobs.append(j);capture(j)
+     win,x=review(p,a[9],a[8]);assert win
+     extras[k]=[a,x];j=[x[0],p,x[0],a[8],1,x[2]];jobs.append(j);capture(j)
     base[k]=[len(rows),sum(a[5]==1 for a in rows),counts.get(k,[0,0])[:2],rows[0]if rows else None]
  files={};notes={};cmd={};damage={};pair={};packno=0;size=0
  actors=events=frames=0;plots=0;wins=0

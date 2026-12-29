@@ -4,7 +4,7 @@ const ct=vm.createContext({console,Date,Intl,setInterval:()=>0,setTimeout,clearT
 for(let s of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(s[1],ct);
 let run=s=>vm.runInContext(s,ct);
 console.log(run('[result.length,all.length,pc(1,30000),D.T.length]'))
-A.equal(run('result.length'),35);A.equal(run('D.T.length'),781);A.equal(run('pc(1,30000)'),'0.003333%')
+A.equal(run('result.length'),50);A.equal(run('D.T.length'),781);A.equal(run('pc(1,30000)'),'0.003333%')
 run('state.outcome="solo";render()');console.log(run('result.map(z=>z.id)'))
 A(els.results.innerHTML.includes('0.003333%'));
 run('reset();state.q="각무";render()');A(run('result.length')>0);
@@ -15,10 +15,10 @@ run('for(let t of D.T)if(!grouped[t[0]])baseline(t);for(let c of all){const t=R[
 run('for(let k in grouped){let c=grouped[k][0];compare(R[k],c);detail(c.id);detail(c.id,"tests");}');console.log('PASS')
 for(const lang of [false,true]){
  run('jp='+lang+';reset();topPage("candidates");state.outcome="fresh";state.perDeck=true;render();');
- A.equal(run('result.length'),11);
- run('state.outcome="near";render()');A.equal(run('result.length'),47);
+ A.equal(run('result.length'),16);
+ run('state.outcome="near";render()');A.equal(run('result.length'),44);
  run('reset();state.outcome="yes";state.perDeck=true;render()');
- A.equal(run('result.length'),31);
+ A.equal(run('result.length'),45);
  for(const p of ['','0','1','2']){
   run('precision='+JSON.stringify(p)+';state.outcome="";state.perDeck=true;render();');
   A(run('result.every(z=>{const [w,n]=sample(z.c);return w>=0&&w<=n&&(!z.c.r[0].pre||!precision||z.c.r[0].bg[+precision]<=n)})'));
@@ -31,3 +31,8 @@ for(const lang of [false,true]){
  run('topPage("calendar");calendarView="week";render()');
 }
 console.log('Both languages, deck filters, playback, timing, HP and scenario displays passed');
+for(const lang of [false,true]){
+ run('jp='+lang+';for(const t of D.T){const x=atlasPanel(t,grouped[t[0]]?.[0]);if(/NaN|undefined|Infinity/.test(x))throw Error("atlas "+t[0]+x.slice(0,130))}');
+ run('for(const c of all){const s=fixed(R[c.k],c).replace(/<[^>]*>/g,"");if(/NaN|undefined|Infinity/.test(s))throw Error(c.id)}');
+}
+console.log('All stage matchup cards passed in both languages')
