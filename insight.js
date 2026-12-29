@@ -1,6 +1,14 @@
 'use strict';
 (function(d){
  const s=d.study;
+ for(const [key,rows]of Object.entries(d.motion)){
+  const clips=s.observations[key]||d.drills[key];if(!clips)continue;
+  for(const k of ['warp','fort']){
+   const first=rows.find(a=>a[1]===k);
+   if(first)clips[1].push(first)
+  }
+  clips[1].sort((a,b)=>a[0]-b[0])
+ }
  Object.assign(d.drills,s.observations);Object.assign(d.damage,s.damage);
  for(const c of Object.values(d.C)){c.wasFresh=c.fresh;c.fresh=false}
  for(const [id,rows]of Object.entries(s.tests)){
@@ -63,7 +71,7 @@ function moments(c){
  const o=c.r[0],x=o.w?o.x:c.scanExample;if(!x)return '';
  const z=D.study.notes[x[0]];if(!z)return '';
  const m=z.map(([t,k,u,e,d])=>[t,unit(u)+' · '+[tr('직격','直撃'),tr('파동','波動'),tr('열파','烈波'),tr('폭파','爆波')][k]+' → '+enemy(e)+' · '+fmt(d)]);
- for(const v of D.drills[x[0]][1])if(['shot','fire','castle','shock','ally'].includes(v[1]))m.push([v[0],actionName(v)]);
+ for(const v of D.drills[x[0]][1])if(['shot','fire','castle','shock','ally','warp','fort'].includes(v[1]))m.push([v[0],actionName(v)]);
  if(!m.length)return '';
  return box(tr('승리판의 결정 장면','勝利例の見どころ'),'<div class="moments">'+m.sort((a,b)=>a[0]-b[0]).map(([f,t])=>act('moment','<b>'+sec(f)+'</b><span>'+t+'</span>'+icon('play'),'markRow',f)).join('')+'</div><p class="sub">'+tr('누르면 1초 전부터 확인합니다. 피해량에는 초과 피해가 포함됩니다.','1秒前から再生。ダメージには超過分を含みます。')+'</p>')
 }
@@ -139,7 +147,7 @@ async function loadBattle(seed){
  }
  const bytes=Uint8Array.from(atob(D.fields[seed]),x=>x.charCodeAt(0));
  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
- const d=NGCField.prepare(await new Response(stream).json());
+ const d=NGCField.prepare(await new Response(stream).json());d.motion=D.motion[seed]||[];
  if(liveViews.size>=3)liveViews.delete(liveViews.keys().next().value);
  liveViews.set(seed,d);return d
 }
@@ -187,6 +195,8 @@ function drawBattle(q,force=false){
  let cue=last&&f-last[0]<27?actionName(last)+(last[1]==='U'?tr(' 출격',' 生産'):''):
  v?({shock:tr('보스 충격파','ボス衝撃波'),castle:tr('적 성 타격','敵城攻撃'),shot:tr('스냥이퍼 명중','狙撃命中'),wall:tr('철벽 생성','鉄壁出現'),fire:gunName(v[2])+tr(' 발사',' 発射')})[v[1]]:
  next?tr('다음  ','次  ')+actionName(next)+'  ·  '+((next[0]-f)/30).toFixed(2)+'s':tr('전선 확인','前線を確認');
+ const effect=d.motion[NGCField.after(d.motion,f)-1];
+ if(effect&&f-effect[0]<20)cue=actionName(effect);
  const settings={jp,name:shortName,role:roleClass,...opts};
  if(q.twin){
    const [tag,t]=D.study.twins[q.x[0]];

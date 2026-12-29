@@ -105,6 +105,13 @@ const NGCField=(()=>{
     marks.push({...a,top,hero})
    }
   }
+  const motion=d.motion||[];
+  for(const [t,op,i,j]of motion.slice(after(motion,f-32),after(motion,f))){
+   const q=d.by[j];if(!q||op!=='warp')continue;
+   const x=X(point(q.pos,t-1)),y=X(point(q.pos,f));
+   dot(x,354,18+(f-t)*.7,'#d79cff',3);dot(y,354,28,'#edd2ff',3);
+   g.save();g.setLineDash([7,7]);line(x,354,y,354,'#eed3ffbb',3);g.restore();
+  }
   let dmg=[0,0];
   for(const [t,op,i,j,k,b,l] of fx){
    const age=f-t;

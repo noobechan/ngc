@@ -606,12 +606,12 @@ void show(const Stage&r,const Plan&p,const Results&res,int sd,int stress,ostream
 int main(int argc,char**argv){
  read();if(argc<2)return 1;string kind=argv[1];int tf=argc>2?atoi(argv[2]):5400;
  auto &wall=units[3599];wall.id=3599;wall.s[0]=14;wall.s[1]=1;wall.s[43]=1;wall.s[56]=1;
- if(kind=="film"||kind=="study"||kind=="review"){
+ if(kind=="film"||kind=="events"||kind=="study"||kind=="review"){
   struct Task{int i;Plan p;int sd,z;};vector<Task> jobs;
   string k,ids;int m,d,o,e,sd,c,a,h;
   while(cin>>k>>ids>>m>>d>>o>>e>>sd>>c>>a>>h){
     auto pl=parse(ids,m,d,o,e);pl.aim=a;pl.hold=h;
-    if(kind=="film"){auto &r=st.at(indexer.at(k));Sim sim(r,pl,tf,sd,c,true);sim.record=true;auto v=sim.run();show(r,pl,v,sd,c,cout);}
+    if(kind=="film"||kind=="events"){auto &r=st.at(indexer.at(k));Sim sim(r,pl,tf,sd,c,true);sim.record=kind=="film";auto v=sim.run();show(r,pl,v,sd,c,cout);}
     else jobs.push_back({indexer.at(k),pl,sd,c});
   }
   vector<Results> out(jobs.size());

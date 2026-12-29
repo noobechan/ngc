@@ -136,7 +136,7 @@ function replayChoices(c){
 }
 function clockTime(f){let k=Math.max(0,Math.round(f));return String(Math.floor(k/1800)).padStart(2,'0')+':'+String(Math.floor(k/30)%60).padStart(2,'0')+'.'+String(Math.round((k%30)*100/30)).padStart(2,'0')}
 function actionName([f,op,id]){
- return op==='U'?unit(id):op==='fire'?gunName(id)+tr(' 발사',' 発射'):op==='shot'?tr('저격 → ','狙撃 → ')+enemy(id):op==='loss'?tr('미승','未勝利'):op==='on'||op==='off'?tr('스냥이퍼 ','スニャイパー ')+op.toUpperCase():op==='castle'?tr('적 성 첫 타','敵城に初撃'):op==='shock'?tr('보스 등장 충격','衝撃波'):op==='end'?tr('클리어','クリア'):enemy(id)+({E:tr(' 등장',' 出現'),K:tr(' 처치금 획득',' 撃破報酬'),ally:tr(' 아군 성 피격',' 自城被弾'),zap:tr(' 천둥포 명중',' かみなり砲命中'),angel:tr(' 천사포 명중',' エンジェル砲命中'),dig:tr(' 잠복',' 潜伏')}[op]||'')
+ return op==='warp'?unit(id)+tr(' 워프',' ワープ'):op==='fort'?unit(id)+tr(' 적 거점 타격',' 敵拠点攻撃'):op==='U'?unit(id):op==='fire'?gunName(id)+tr(' 발사',' 発射'):op==='shot'?tr('저격 → ','狙撃 → ')+enemy(id):op==='loss'?tr('미승','未勝利'):op==='on'||op==='off'?tr('스냥이퍼 ','スニャイパー ')+op.toUpperCase():op==='castle'?tr('적 성 첫 타','敵城に初撃'):op==='shock'?tr('보스 등장 충격','衝撃波'):op==='end'?tr('클리어','クリア'):enemy(id)+({E:tr(' 등장',' 出現'),K:tr(' 처치금 획득',' 撃破報酬'),ally:tr(' 아군 성 피격',' 自城被弾'),zap:tr(' 천둥포 명중',' かみなり砲命中'),angel:tr(' 천사포 명중',' エンジェル砲命中'),dig:tr(' 잠복',' 潜伏')}[op]||'')
 }
 function cuePic(x){return x[1]==='U'?img(x[2]):'<span class="aim">'+icon('target')+'</span>'}
 function firstAfter(a,f){
@@ -161,6 +161,7 @@ function practicePanel(c,choice=0){
  '<div class="transport">'+button('rewind','reset',tr('처음','最初'))+button('prevCue','prev',tr('이전 조작','前の操作'))+act('runClock',icon('play')+tr('재생','再生'),'run','','id="runClock"')+button('nextCue','next',tr('다음 조작','次の操作'))+select('speed',tr('재생 속도','速度'),[.5,1,2,4,8,16].map(i=>[i,i+'×']),rate)+'</div></section>'+
  '<div class="shortcuts">'+act('seek',tr('첫 출격 3초 전','初生産の3秒前'),'btn',Math.max(0,x[4]-90))+
  (actions.some(z=>z[1]==='fire')?act('seek',tr('발사 3초 전','砲撃の3秒前'),'btn',Math.max(0,actions.find(z=>z[1]==='fire')[0]-90)):'')+
+ ['warp','fort'].map(k=>events.find(v=>v[1]===k)).filter(Boolean).map(v=>act('seek',v[1]==='warp'?tr('워프 직전','ワープ前'):tr('거점 타격 직전','拠点攻撃前'),'btn',Math.max(0,v[0]-36))).join('')+
  (x[3]>0?act('seek',tr('성 타격 직전','城攻撃前'),'btn',Math.max(0,x[3]-35)):'')+
  act('step','−1F','btn','-1')+act('step','+1F','btn','1')+'</div>'+
  '<div class="liveList panel"><div class="row"><h3>'+tr('조작 순서','操作順')+'</h3><span id="cmdIndex" class="sub digit"></span></div><div id="cmdRows"></div></div>'+
