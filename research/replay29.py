@@ -21,7 +21,8 @@ def capture(job):
  if dest.exists():return name
  a={};moves=[];obs=[];seen=set();fx=[];bank=[];duel=collections.defaultdict(lambda:[0]*5+[-1,-1]);notes=[]
  frames=0
- proc=subprocess.Popen(['./sim','film','30000'],stdout=subprocess.PIPE,stdin=subprocess.PIPE,text=True)
+ v2=len(p)==9
+ proc=subprocess.Popen(['./gear'if v2 else './sim','gear-film'if v2 else 'film','30000'],stdout=subprocess.PIPE,stdin=subprocess.PIPE,text=True)
  proc.stdin.write(line(p,sd,c));proc.stdin.close()
  for row in proc.stdout:
   if row[0]=='@':
@@ -35,6 +36,20 @@ def capture(job):
    z[9]=wind;continue
   if ' | 'not in row:result=row.split();continue
   l,r=row.split(' | ');t,_,op,*args=l.split();t=int(t);v=[int(float(x))for x in args];cash,us,them=map(int,r.split())
+  if v2 and op=='direct':
+   source,target,attacker,victim=v[:4]
+   pos,to,dist,lo,hi=map(float,args[4:9])
+   if a[source][2]<0 and dist<0:
+    fx.append([t,'rear',source,target,pos,to])
+    if ('rear',victim)not in seen:
+     obs.append([t,'rear',victim,attacker,dist,lo,hi,v[9]])
+     seen.add(('rear',victim))
+  if v2 and op in ('under','surface','rise'):
+   if (op,v[0])not in seen:obs.append([t,op,v[0],v[2]]);seen.add((op,v[0]))
+  if v2 and op=='warp' and op not in seen:
+   obs.append([t,op,v[0],v[1],v[2]]);seen.add(op)
+  if v2 and op=='*u' and v[2]==maps[p[0]][2] and v[3]==1 and v[2]and'fort'not in seen:
+   obs.append([t,'fort',v[0],v[1],v[5]]);seen.add('fort')
   if op in ('U','E'):
    i,j,h,x=v;a[j]=[j,i,1 if op=='E'else -1,t,t,h,[],[],None,0]
   if op=='wall':a[v[0]][5]=v[1]

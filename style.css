@@ -432,3 +432,27 @@ dialog.filmMode{width:min(975px,97vw);max-height:95vh;max-height:95dvh}
 .sheetUnits{padding:10px 0}.sheetUnits .uitems{display:flex;gap:10px;flex-wrap:wrap}
 @keyframes checkSheet{to{opacity:.3}}
 @media(max-width:520px){.sheetbar{font-size:11px;padding:0 1px;gap:4px;margin-bottom:3px}.sheetInfo{gap:5px;flex-wrap:wrap}.sheetInfo svg{display:none}.sheetRetry{min-height:36px}.sheetRow{font-size:13px;gap:7px}}
+
+/* Trial provenance and matched-seed checks */
+.auditGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+.auditGrid>div{padding:12px;border-radius:14px;background:var(--wash);border:1px solid var(--line);min-width:0;font-size:14px;font-variant-numeric:tabular-nums}
+.auditGrid>div:last-child{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--wash))}
+.auditGrid small{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+.checkLine{display:flex;gap:6px 12px;flex-wrap:wrap;margin:10px 0;color:var(--muted);font-size:12px}
+.checkLine b{color:var(--ink);font-variant-numeric:tabular-nums}
+.caution{background:color-mix(in srgb,var(--amber) 10%,transparent);border-left:3px solid var(--amber);padding:9px 12px;border-radius:4px 10px 10px 4px;font-size:13px;margin:10px 0;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+.checkPoints{padding:9px 4px;font-size:13px}
+.checkPoints summary{color:var(--accent);font-weight:700;cursor:pointer}
+.equipBars{margin:12px 0 14px;font-size:12px;font-variant-numeric:tabular-nums}
+.equipBars>div{display:grid;grid-template-columns:minmax(88px,auto) minmax(18px,1fr) 62px 88px;align-items:center;gap:6px;padding:7px 0}
+.equipBars>div:first-child{color:var(--accent);font-weight:700}
+.equipBars>div+div{border-top:1px solid var(--line)}
+.equipBars .track{height:7px;border-radius:5px;background:var(--line);overflow:hidden}
+.equipBars i{height:100%;display:block;background:var(--accent);border-radius:inherit}
+.equipBars b,.equipBars small{text-align:right;font-size:11.5px;white-space:nowrap}
+@media(max-width:420px){
+ .equipBars>div{grid-template-columns:1fr auto auto;gap:4px 11px}
+ .equipBars .track{grid-area:2/1/3/-1;height:4px}
+ .equipBars small{min-width:76px}
+ .auditGrid>div{padding:9px;font-size:12px}
+}

@@ -1,3 +1,5 @@
+> 과거 시험 자료입니다. [12월 30일 전투 재검증](AUDIT.md)에서 수정된 결과를 확인하세요.
+
 # 기캐플 전술 탐색과 모의전 기록
 
 2026년 12월 29일 · [사이트](https://noobechan.github.io/ngc/) · [스릴의 농담 2관 해설 영상](../media/ngc_thrill_2crown.mp4)

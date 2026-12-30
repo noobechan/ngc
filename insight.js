@@ -29,6 +29,7 @@
 })(NGC);
 function gunName(i){return (jp?['なし','エンジェル砲','かみなり砲','かみなり砲','鉄壁砲','にゃんこ砲','スロウ砲','水鉄砲','キャノンブレイク砲','呪い砲']:['없음','천사포','천둥포','천둥포','철벽포','냥코 대포','슬로우포','물총포','캐논포','저주포'])[i]}
 function cannonRule(p){
+ if(p.length>=8)return gearCannon(p);
  let n=Math.floor(p[4]/16384),ty=Math.floor(n/10000),t=n%5000,full=n%10000>=5000;
  if(!ty)return tr('발사 안 함','発射なし');
  return gunName(ty)+' Lv.'+(full?'30':'10')+' · '+(t<700?tr('적 성 첫 타 +','城初撃 +'):tr('시작 +','開始 +'))+t+'F'+tr('부터 충전마다 · 최소 ','から充電ごと · 最短 ')+sec(full?1501:951)
@@ -57,7 +58,7 @@ function specialPlan(p){
 function controlStudy(c){
  const rows=D.study.tests[c.id]||[];if(!rows.length)return '';
  const labels={ref:tr('이 조작 그대로','そのまま'),off:tr('저격 끔','狙撃なし'),auto:tr('저격 상시 켬','常時ON'),fire:tr('대포 미발사','砲なし'),base:tr('본능옥 제거','本能玉なし'),early:tr('생산 허용 1초 먼저','生産を1秒前へ'),late:tr('생산 허용 1초 뒤','生産を1秒後へ')};
- return box(tr('조작을 바꿔 보면','操作を変えると'),rows.map((o,i)=>{
+ return box(tr('12월 29일 조작 시험','12月29日の操作試験'),rows.map((o,i)=>{
    const z=replayChoices(c).findIndex(e=>e.x[0]===o.x?.[0]),r=D.study.pairs[o.policy],n=600;
    const mid=r?Object.entries(r).map(([s,[w,h]])=>{
     const delta=(100*(w-r.ref[0])/n).toFixed(2);
@@ -68,10 +69,10 @@ function controlStudy(c){
  }).join('')+'<p class="sub">'+tr('막대는 같은 난수 600개에서 조작 하나만 바꾼 별도 비교입니다. 대표 승률에 합산하지 않습니다.','棒は同一シード600件で操作を1つ変更した別試験。代表勝率には合算しません。')+'</p>')
 }
 function moments(c){
- const o=c.r[0],x=o.w?o.x:c.scanExample;if(!x)return '';
+ const o=c.r[0],x=o.w?o.x:o.gear?null:c.scanExample;if(!x)return '';
  const z=D.study.notes[x[0]];if(!z)return '';
  const m=z.map(([t,k,u,e,d])=>[t,unit(u)+' · '+[tr('직격','直撃'),tr('파동','波動'),tr('열파','烈波'),tr('폭파','爆波')][k]+' → '+enemy(e)+' · '+fmt(d)]);
- for(const v of D.drills[x[0]][1])if(['shot','fire','castle','shock','ally','warp','fort'].includes(v[1]))m.push([v[0],actionName(v)]);
+ for(const v of D.drills[x[0]][1])if(['shot','fire','castle','shock','ally','warp','fort','rear','under','surface','rise'].includes(v[1]))m.push([v[0],actionName(v)]);
  if(!m.length)return '';
  return box(tr('승리판의 결정 장면','勝利例の見どころ'),'<div class="moments">'+m.sort((a,b)=>a[0]-b[0]).map(([f,t])=>act('moment','<b>'+sec(f)+'</b><span>'+t+'</span>'+icon('play'),'markRow',f)).join('')+'</div><p class="sub">'+tr('누르면 1초 전부터 확인합니다. 피해량에는 초과 피해가 포함됩니다.','1秒前から再生。ダメージには超過分を含みます。')+'</p>')
 }
@@ -140,7 +141,7 @@ async function loadBattle(seed){
  const n=D.study.files[seed];if(n==null)throw Error('missing track');
  if(!D.fields[seed]){
   if(!viewLoads[n])viewLoads[n]=new Promise((resolve,reject)=>{
-    const el=document.createElement('script');el.src='data/field'+n+'.js?v=20261229';
+    const el=document.createElement('script');el.src='data/field'+n+'.js?v=20261230a';
     el.onload=resolve;el.onerror=()=>{delete viewLoads[n];reject(Error('missing file'))};document.head.appendChild(el)
   });
   await viewLoads[n]
@@ -160,11 +161,11 @@ function roleClass(i,s){
  const a=(s===1?D.atlas.e:D.atlas.u)[i]?.[3]||{};
  return [a[2]>32?1:a[43]||a[5]<120?2:a[113]||a[86]||a[35]?4:a[5]>300?3:i%3,a[5]||0,a[13]||1]
 }
-function alternateLabel(v){return ({fire:tr('대포를 안 쏘면','砲を撃たない場合'),off:tr('저격을 끄면','狙撃を切る場合'),auto:tr('저격을 계속 켜면','常時ONにすると'),early:tr('생산 허용을 1초 앞당기면','生産解禁を1秒早めると'),late:tr('생산 허용을 1초 늦추면','生産解禁を1秒遅らせると')})[v]}
+function alternateLabel(v){return ({rear:tr('일반 후방타를 제외하면','通常後方を除くと'),fast:tr('대포 19레벨로 바꾸면','砲Lv19では'),full:tr('대포 30레벨로 바꾸면','砲Lv30では'),fire:tr('대포를 안 쏘면','砲を撃たない場合'),off:tr('저격을 끄면','狙撃を切る場合'),auto:tr('저격을 계속 켜면','常時ONにすると'),early:tr('생산 허용을 1초 앞당기면','生産解禁を1秒早めると'),late:tr('생산 허용을 1초 늦추면','生産解禁を1秒遅らせると')})[v]}
 function fieldPane(seed){
- const m=D.study.twins[seed];
+ const m=twinFor(seed);
  const pair=m?'<div class="splitAct">'+act('twoViews','<span>'+alternateLabel(m[0])+'?</span><b>'+tr('두 판 비교','2戦を比較')+'</b>','pairButton','','id="pairButton" aria-pressed="false"')+'<div id="twNote" hidden></div></div>':'';
- return '<section class="fieldPane">'+pair+'<div class="screens" id="screens"><div class="fieldStage"><canvas width="1280" height="720" id="field" aria-label="'+tr('모의 전투 · 왼쪽 적 성, 오른쪽 아군 성','模擬戦 · 左が敵城、右が自城')+'"></canvas><div id="buffer">'+tr('전투 기록을 여는 중…','戦闘記録を読込中…')+'</div></div><div id="twinArea" class="fieldStage" hidden></div></div><div class="fieldSwitch">'+
+ return '<section class="fieldPane">'+pair+(D.kit.alt.twins[seed]&&D.study.twins[seed]?act('otherTwin',alternateLabel(D.study.twins[seed][0])+'?','viewKey','','id="otherTwin"'):'')+'<div class="screens" id="screens"><div class="fieldStage"><canvas width="1280" height="720" id="field" aria-label="'+tr('모의 전투 · 왼쪽 적 성, 오른쪽 아군 성','模擬戦 · 左が敵城、右が自城')+'"></canvas><div id="buffer">'+tr('전투 기록을 여는 중…','戦闘記録を読込中…')+'</div></div><div id="twinArea" class="fieldStage" hidden></div></div><div class="fieldSwitch">'+
  [['focus',tr('전선 확대','前線拡大')],['labels',tr('이름','名前')],['ranges',tr('사거리','射程')]].map(([k,z])=>act('scene',z,'viewKey',k,'aria-pressed="'+opts[k]+'"')).join('')+act('expand',tr('크게 보기','拡大表示'),'viewKey','', 'aria-pressed="false"')+'</div><div id="readActor" class="unitReader">'+tr('유닛을 누르면 남은 체력과 상태를 추적합니다.','ユニットをタップして残り体力と状態を追跡します。')+'</div></section>'
 }
 async function openBattle(q,play=false){
@@ -199,7 +200,7 @@ function drawBattle(q,force=false){
  if(effect&&f-effect[0]<20)cue=actionName(effect);
  const settings={jp,name:shortName,role:roleClass,...opts};
  if(q.twin){
-   const [tag,t]=D.study.twins[q.x[0]];
+   const [tag,t]=q.twinMeta;
    NGCField.render($('twinCanvas').getContext('2d'),q.twin,time,{...settings,select:0,cue:tr('변경 · ','変更 · ')+alternateLabel(tag)+(time<t?' −'+((t-time)/30).toFixed(2)+'s':'')});
    cue=tr('승리 · ','勝利 · ')+cue
  }
@@ -212,23 +213,25 @@ function drawBattle(q,force=false){
   if(q.text!==text){$('readActor').innerHTML=text;q.text=text}
  }
 }
-async function toggleTwin(q){
+async function toggleTwin(q,other=false){
  if(!q)return;
- const btn=$('pairButton'),pane=$('twinArea'),tip=$('twNote'),m=D.study.twins[q.x[0]];
+ const btn=$('pairButton'),pane=$('twinArea'),tip=$('twNote'),m=other?D.study.twins[q.x[0]]:twinFor(q.x[0]);
  if(!m||!btn||btn.disabled)return;
- const open=!q.twin;
+ const open=!q.twin||other&&q.twinMeta!==m;
  q.manual=true;setLive(false);
  if(open){
   btn.disabled=true;btn.querySelector('b').textContent=tr('불러오는 중','読込中');
   try{
-    const d=await loadBattle('b'+q.x[0]);if(q!==replay||$('pairButton')!==btn)return;
-    q.twin=d;pane.innerHTML='<canvas width="1280" height="720" id="twinCanvas" aria-label="'+tr('조작을 바꾼 판','操作変更例')+'"></canvas>';
+    const d=await loadBattle((m[0]==='rear'?'r':'b')+q.x[0]);if(q!==replay||$('pairButton')!==btn)return;
+    q.twin=d;q.twinMeta=m;pane.innerHTML='<canvas width="1280" height="720" id="twinCanvas" aria-label="'+tr('조작을 바꾼 판','操作変更例')+'"></canvas>';
     pane.firstChild.onclick=()=>setLive(!q.live);
-    tip.innerHTML='<div>'+tr('같은 초기 난수에서 조작 하나만 바꿔 미승한 판입니다. 이후 난수의 순서는 달라질 수 있습니다.','同じ初期シードで操作を1つ変えた未勝利例。以降の乱数順は変わり得ます。')+'</div>'+act('seek',clockTime(m[1])+' · '+tr('갈림길 2초 전으로','分岐の2秒前へ'),'branchBtn',Math.max(0,m[1]-60))
+    tip.innerHTML='<div>'+(m[0]==='rear'?tr('같은 난수에서 아군의 일반 공격이 뒤쪽 적에게 주는 직격 피해만 제외한 비교입니다.','同じシードで味方の通常攻撃の後方命中を除いた比較です。'):tr('같은 초기 난수에서 장비나 조작 한 가지만 변경했습니다. 이후 난수 순서는 달라질 수 있습니다.','同一シードで装備か操作を1つ変更。以降の乱数順は変わり得ます。'))+'</div>'+act('seek',clockTime(m[1])+' · '+tr('갈림길 2초 전으로','分岐の2秒前へ'),'branchBtn',Math.max(0,m[1]-60))
   }catch(err){btn.querySelector('b').textContent=tr('다시 시도','再試行');return}
   finally{btn.disabled=false}
  }else{pane.innerHTML='';q.twin=null}
  btn.setAttribute('aria-pressed',open);
+ btn.querySelector('span').textContent=alternateLabel((open?m:twinFor(q.x[0]))[0])+'?';
+ if($('otherTwin'))$('otherTwin').hidden=open;
  btn.querySelector('b').textContent=open?tr('비교 닫기','比較を閉じる'):tr('두 판 비교','2戦を比較');
  pane.hidden=tip.hidden=!open;
  $('screens').classList.toggle('parallel',open);$('pop').classList.toggle('dual',open);
@@ -239,7 +242,7 @@ async function toggleTwin(q){
 }
 function researchHeader(){
  if(state.page!=='candidates'||state.outcome==='near'||!result.length)return '';
- const item=result.find(x=>x.c?.k==='真レ-13-1'&&replayChoices(x.c).length)||result.find(x=>x.c&&replayChoices(x.c).length);
+ const item=result.find(x=>x.c?.k==='真レ-13-1'&&!x.c.r[0].holdout&&replayChoices(x.c).length)||result.find(x=>x.c&&!x.c.r[0].holdout&&replayChoices(x.c).length);
  if(!item)return '';
  const {t,c}=item,x=replayChoices(c)[0].x;
  return '<div class="featureBar"><div class="featureText"><small>'+tr('전투 다시보기','戦闘リプレイ')+'</small><strong>'+stage(t)+' '+crown(t)+'</strong><span>'+t[6]+tr('덱','枠')+' → '+c.units.length+tr('덱','枠')+'　·　'+sec(x[2])+'</span></div>'+act('practice',icon('play')+tr('전투 보기','再生'),'featurePlay',c.id)+'</div>'

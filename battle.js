@@ -66,7 +66,9 @@ const NGCField=(()=>{
    if(ranges&&(q.key===select||wind&&f-t<=(a.pre||9)+3)){
     const end=x+scale*a.reach*q.dir;line(x,y+8,end,y+8,c+'aa',4);line(end,y+2,end,y+14,c)
    }
-   if(fl&768){for(let i=0;i<4;i++)dot(x+i*12-15,y-6*Math.abs(sin(i+f/8)),6,'#967d86');continue}
+   if(fl&768){
+    if(labels){write(name(q.id,q.dir)+' · '+(fl&256?tr('지하 이동','地中移動'):tr('부활 대기','蘇生待ち')),clamp(x,98,w-98),432,17,gold,'center',183,true)}
+    for(let i=0;i<4;i++)dot(x+i*12-15,y-6*Math.abs(sin(i+f/8)),6,'#967d86');continue}
    if(q.id===3599){box(x-13,y-121,26,124,'#7bdcc6',8);for(let k=0;k<5;k++)box(x-9,y-113+22*k,18,13,ink,3);continue}
    const hero=q.key===select,walk=!!(fl&2048)&&!(fl&3),turn=walk?sin(f*.42+q.key):0,heavy=type===2;
    const size=(heavy?1.12:type===1?.85:1)*(hero?1.12:1);
@@ -118,6 +120,10 @@ const NGCField=(()=>{
    if(op==='hit'&&age<16)dmg[d.by[j]?.dir===1?0:1]+=k;
    if(op==='swing'&&age<6){let a=X(j),z=X(b),v=d.by[i]?.dir===1?red:mint;
     line(a,357,z,355+age*3,v+'aa',10-age);if(ranges)box(Math.min(X(k),z),419,Math.abs(X(k)-z),6,v+'a8',2)}
+   if(op==='rear'&&age<11&&ranges){
+    const x=X(k),y=X(b);line(x,322,y,338,gold,4);dot(y,338,7,gold,2);
+    write(tr('후방 ','後方 ')+Math.round(y>x?b-k:k-b),clamp((x+y)/2,62,w-62),311,18,gold,'center',126,true)
+   }
    if(op==='lock'&&age<15){let x=X(j);dot(x,358,30-age,gold,3);line(x-30,358,x+30,358,gold);line(x,330,x,386,gold);if(age>8)line(1000,120,x,358,gold,3)}
    if(op==='area'&&age<=3){const x=X(j),to=X(k),mid=(x+to)/2;box(x,233,to-x,177,grad(233,410,'#fffaee02','#ffcc6677'));if(i===2||i===3)poly([mid-39,158,mid+18,268,mid-16,268,mid+31,386,mid+12,252,mid+44,252],white)}
    if(op==='shock'&&age<20)dot(X(d.L),365,age*24+8,'#ffe2c666',6);

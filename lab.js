@@ -85,12 +85,12 @@ function strategyType(p){
  return a.length===1?tr('단일 유닛','単体編成'):tr('전선 유지','前線維持')
 }
 function playLink(c,small=false){
- const o=c.r[0],x=o.w?o.x:c.scanExample;
+ const o=c.r[0],x=o.w?o.x:o.gear?null:c.scanExample;
  if(!x||!D.drills[x[0]])return '';
  return act('practice',icon('play')+(small?tr('전투 보기','戦闘を見る'):tr('승리판 재생','勝利例を再生')),'playlink'+(small?' compact':''),c.id)
 }
 function cuesSummary(c){
- const o=c.r[0],x=o.w?o.x:c.scanExample;
+ const o=c.r[0],x=o.w?o.x:o.gear?null:c.scanExample;
  if(!x||!D.drills[x[0]])return '';
  const events=D.drills[x[0]][0],f=events.find(q=>q[1]==='fire');
  const item=(s,z)=>'<div><small>'+s+'</small><b class="digit">'+z+'</b></div>';
@@ -132,10 +132,14 @@ function replayChoices(c){
  });
  if(!list.length&&c.scanExample)list.push({x:c.scanExample,p:c.one.slice(0,5).concat(c.one[7]>=5?c.one.slice(17):[]),o:c.r[0],label:tr('탐색 1승','探索での1勝'),explore:true});
  c.r.forEach((o,i)=>{if(o.y&&D.study.observations[o.y[0]])list.push({x:o.y,p:o.p,o,i,loss:true,label:tr('미승 ','未勝利 ')+(i+1)})});
+ for(const r of list)if(r.o.alt)r.label=tr('후방 제외 대안','後方なし別案');else if(!r.o.gear||r.explore)r.label=tr('이전 모형 · ','旧モデル · ')+r.label;
+ list.sort((a,b)=>Number(!a.o.gear||!!a.explore)-Number(!b.o.gear||!!b.explore));
  return list
 }
 function clockTime(f){let k=Math.max(0,Math.round(f));return String(Math.floor(k/1800)).padStart(2,'0')+':'+String(Math.floor(k/30)%60).padStart(2,'0')+'.'+String(Math.round((k%30)*100/30)).padStart(2,'0')}
-function actionName([f,op,id]){
+function actionName([f,op,id,who,dist,lo,hi,hp]){
+ if(op==='rear')return unit(who)+' → '+enemy(id)+' · '+tr('후방 ','後方 ')+(-dist)+' / '+(-lo)+' · −'+fmt(hp);
+ if(['under','surface','rise'].includes(op))return enemy(id)+({under:tr(' 지하 이동',' 地中移動'),surface:tr(' 출현 시작',' 出現開始'),rise:tr(' 출현 완료',' 出現完了')})[op]+' · x '+who;
  return op==='warp'?unit(id)+tr(' 워프',' ワープ'):op==='fort'?unit(id)+tr(' 적 거점 타격',' 敵拠点攻撃'):op==='U'?unit(id):op==='fire'?gunName(id)+tr(' 발사',' 発射'):op==='shot'?tr('저격 → ','狙撃 → ')+enemy(id):op==='loss'?tr('미승','未勝利'):op==='on'||op==='off'?tr('스냥이퍼 ','スニャイパー ')+op.toUpperCase():op==='castle'?tr('적 성 첫 타','敵城に初撃'):op==='shock'?tr('보스 등장 충격','衝撃波'):op==='end'?tr('클리어','クリア'):enemy(id)+({E:tr(' 등장',' 出現'),K:tr(' 처치금 획득',' 撃破報酬'),ally:tr(' 아군 성 피격',' 自城被弾'),zap:tr(' 천둥포 명중',' かみなり砲命中'),angel:tr(' 천사포 명중',' エンジェル砲命中'),dig:tr(' 잠복',' 潜伏')}[op]||'')
 }
 function cuePic(x){return x[1]==='U'?img(x[2]):'<span class="aim">'+icon('target')+'</span>'}
@@ -154,12 +158,12 @@ function practicePanel(c,choice=0){
  const marks=actions.map(([f,op,i])=>'<i class="'+(op==='U'?'c'+units.indexOf(i):'other')+'" style="left:'+100*f/end+'%"></i>').join('');
  const mode=explore?tr('탐색에서만 승리 · 재시험 0승','探索のみ成功・再試験は0勝'):stat(o.w,o.n)+' · '+cond(x[1]);
  const option=list.length<2?'<b>'+label+'</b>':select('replayPick',tr('전투 선택','戦闘例'),list.map((e,i)=>[i,e.label+(e.explore||e.loss?'':' · '+pc(e.o.w,e.o.n))+' · '+tr('첫 출격 ','初生産 ')+sec(e.x[4])]),choice);
- return '<div class="pickrow">'+option+'<span>'+mode+'</span></div>'+
+ return ((!o.gear||explore)?'<div class="caution">'+tr('이전 모형의 기록입니다. 수정된 승률에서는 제외했습니다.','旧モデルの記録です。修正後の勝率には含みません。')+'</div>':o.alt?'<div class="caution">'+tr('일반 공격의 후방 타격 제외 · 별도 시험','通常後方なし・別試験')+'</div>':o.holdout?'<div class="caution">'+reason(o)+'</div>':'')+'<div class="pickrow">'+option+'<span>'+mode+'</span></div>'+
  fieldPane(x[0])+'<section class="theatre"><div class="playhead"><div><span class="sub">'+tr('경과 시간','経過時間')+'</span><strong id="playclock" class="digit">00:00.00</strong></div><div class="remaining"><small id="nowframe"></small><b class="digit" id="totalClock">/ '+clockTime(end)+'</b></div></div>'+
  '<div class="nextcue"><div id="cueNext"></div><strong id="countdown" class="digit"></strong></div><div class="cueEvents" id="scene"></div>'+
  '<div class="rail">'+marks+'<b id="playline"></b></div><input type="range" id="scrub" min="0" max="'+end+'" step="1" value="0" aria-label="'+tr('재생 위치','再生位置')+'">'+
  '<div class="transport">'+button('rewind','reset',tr('처음','最初'))+button('prevCue','prev',tr('이전 조작','前の操作'))+act('runClock',icon('play')+tr('재생','再生'),'run','','id="runClock"')+button('nextCue','next',tr('다음 조작','次の操作'))+select('speed',tr('재생 속도','速度'),[.5,1,2,4,8,16].map(i=>[i,i+'×']),rate)+'</div></section>'+
- '<div class="shortcuts">'+act('seek',tr('첫 출격 3초 전','初生産の3秒前'),'btn',Math.max(0,x[4]-90))+
+ eventReview(events)+'<div class="shortcuts">'+act('seek',tr('첫 출격 3초 전','初生産の3秒前'),'btn',Math.max(0,x[4]-90))+
  (actions.some(z=>z[1]==='fire')?act('seek',tr('발사 3초 전','砲撃の3秒前'),'btn',Math.max(0,actions.find(z=>z[1]==='fire')[0]-90)):'')+
  ['warp','fort'].map(k=>events.find(v=>v[1]===k)).filter(Boolean).map(v=>act('seek',v[1]==='warp'?tr('워프 직전','ワープ前'):tr('거점 타격 직전','拠点攻撃前'),'btn',Math.max(0,v[0]-36))).join('')+
  (x[3]>0?act('seek',tr('성 타격 직전','城攻撃前'),'btn',Math.max(0,x[3]-35)):'')+
@@ -220,7 +224,7 @@ function handleDrill(a,v){
 function watch(c,choice=0){detail(c.id,'replay',choice,true)}
 function signed(n){return (n>0?'+':'')+n}
 function gridRow(c,i){
- const [n,seed,data]=D.focus[c.id], [dt,dc,w,ex]=data[i],o=c.r[0],when=o.p[2]+dt,gear=o.p[4],shot=Math.floor(gear/16384);
+ const [n,seed,data]=D.focus[c.id], [dt,dc,w,ex]=data[i],o=c.prev||c.r[0],when=o.p[2]+dt,gear=o.p[4],shot=Math.floor(gear/16384);
  return '<div class="row"><div><b>'+tr('첫 생산 허용 ','生産解禁 ')+F(when)+'</b>'+
  (shot?'<div class="sub">'+(shot>=30000?tr('시작 후 발사 ','開始後に砲撃 '):tr('적 성 첫 타 후 발사 ','城初撃後に砲撃 '))+F(shot%10000+dc)+'</div>':'')+'</div><span>'+stat(w,n)+'</span></div>'+
  (w?'<div class="sub mt">'+tr('승리 예시','勝利例')+' · seed '+ex+'</div>':'')
@@ -280,10 +284,10 @@ let compactList=false;
 function matrixRow({t,c,id}){
  const r=c.r[0],[w,n]=sample(c);
  const rateRow=(label,a,b,selected)=>'<span class="prob '+(selected?'sel':'')+'"><small>'+label+'</small><strong class="digit">'+pc(a,b)+'</strong>'+bar(a,b)+'</span>';
- return '<article class="card matrix" data-card="'+esc(id)+'"><div class="cardtop">'+art(t)+'<div class="grow"><div class="titleline">'+act('detail',stage(t),'name',id)+crown(t)+'</div><div class="meta">'+t[6]+' → '+c.units.length+tr('덱','枠')+' · '+names(r.p[0])+'</div></div>'+star(id)+'</div><div class="probRow">'+rateRow(pickName(''),r.w,r.n,!precision)+r.g.map((v,i)=>rateRow(pickName(String(i)),v,r.n/3,precision===String(i))).join('')+'</div><div class="row"><span class="flex">'+statusTag(c)+'<small class="digit">'+frac(w,n)+'</small></span>'+(playLink(c,true)||icon('go'))+'</div></article>'
+ return '<article class="card matrix" data-card="'+esc(id)+'"><div class="cardtop">'+art(t)+'<div class="grow"><div class="titleline">'+act('detail',stage(t),'name',id)+crown(t)+'</div><div class="meta">'+t[6]+' → '+c.units.length+tr('덱','枠')+' · '+names(r.p[0])+'</div></div>'+star(id)+'</div>'+(r.holdout?tag(reason(r),'w'):'')+'<div class="probRow">'+rateRow(pickName(''),r.w,r.n,!precision)+r.g.map((v,i)=>rateRow(pickName(String(i)),v,r.n/3,precision===String(i))).join('')+'</div><div class="row"><span class="flex">'+statusTag(c)+'<small class="digit">'+frac(w,n)+'</small></span>'+(playLink(c,true)||icon('go'))+'</div></article>'
 }
 function trialControls(){
- if(state.page!=='candidates'||state.outcome==='near')return '';
+ if(state.page!=='candidates'||['near','alt'].includes(state.outcome))return '';
  return act('density',icon(compactList?'grid':'bars')+tr(compactList?'덱 보기':'승률 비교',compactList?'編成':'勝率比較'),'textbtn')
 }
 function duelPanel(c){

@@ -4,7 +4,10 @@ const ct=vm.createContext({console,Date,Intl,setInterval:()=>0,setTimeout,clearT
 for(let s of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(s[1],ct);
 let run=s=>vm.runInContext(s,ct);
 console.log(run('[result.length,all.length,pc(1,30000),D.T.length]'))
-A.equal(run('result.length'),43);A.equal(run('D.T.length'),781);A.equal(run('pc(1,30000)'),'0.003333%')
+A(run('result.every(z=>!z.c.r[0].holdout&&!z.c.done&&z.c.r[0].w)'));
+run('state.outcome="all";render()');A.equal(run('result.length'),41);
+run('state.outcome="held";state.perDeck=true;render()');A(run('result.every(z=>z.c.r[0].holdout&&!z.c.done)'));A(run('result.some(z=>z.id==="真レ-43-1|19")'));
+run('reset()');A.equal(run('D.T.length'),781);A.equal(run('pc(1,30000)'),'0.003333%')
 run('state.outcome="solo";render()');console.log(run('result.map(z=>z.id)'))
 A(run('result.every(z=>z.c.r[0].w===1&&!z.c.done)'));
 run('sheetDialog()');A(els.inside.innerHTML.includes('달성')); run('dismiss()');
@@ -16,13 +19,13 @@ run('for(let t of D.T)if(!grouped[t[0]])baseline(t);for(let c of all){const t=R[
 run('for(let k in grouped){let c=grouped[k][0];compare(R[k],c);detail(c.id);detail(c.id,"tests");}');console.log('PASS')
 for(const lang of [false,true]){
  run('jp='+lang+';reset();topPage("candidates");state.outcome="fresh";state.perDeck=true;render();');
- A.equal(run('result.length'),15);
+ A.equal(run('result.length'),run('all.filter(c=>!c.done&&c.fresh).length'));
  run('state.outcome="near";render()');A.equal(run('result.length'),38);
  run('reset();state.outcome="yes";state.perDeck=true;render()');
  A.equal(run('result.length'),run('all.filter(c=>!c.done&&c.r[0].w>0).length'));
  for(const p of ['','0','1','2']){
-  run('precision='+JSON.stringify(p)+';state.outcome="";state.perDeck=true;render();');
-  A.equal(run('result.length'),212);A(run('result.every(z=>z.c.units.length<z.t[6])'));
+  run('precision='+JSON.stringify(p)+';state.outcome="all";state.perDeck=true;render();');
+  A.equal(run('result.length'),210);A(run('result.every(z=>z.c.units.length<z.t[6])'));
   A(run('result.every(z=>{const [w,n]=sample(z.c);return w>=0&&w<=n&&(!z.c.r[0].pre||!precision||z.c.r[0].bg[+precision]<=n)})'));
   run('result.forEach(z=>matrixRow(z))');
  }
@@ -38,3 +41,13 @@ for(const lang of [false,true]){
  run('for(const c of all){const s=fixed(R[c.k],c).replace(/<[^>]*>/g,"");if(/NaN|undefined|Infinity/.test(s))throw Error(c.id)}');
 }
 console.log('All stage matchup cards passed in both languages')
+run('jp=false;reset();state.outcome="alt";render()');
+A.equal(run('result.length'),1);
+A.equal(run('result[0].id'),'真レ-178-1|210,554');
+A(run('result.every(z=>!z.c.done&&D.alt.results[z.id].val.w>0)'));
+run('detail("真レ-43-1|19")');
+A(els.inside.innerHTML.includes('재검토')||els.inside.innerHTML.includes('검토 필요'));
+A(els.inside.innerHTML.includes('950F'));A(els.inside.innerHTML.includes('3,000'));
+run('detail("真レ-43-1|19","replay")');A(els.inside.innerHTML.includes('2034F'));A(els.inside.innerHTML.includes('거리')||els.inside.innerHTML.includes('후방'));
+run('info()'); A(els.inside.innerHTML.includes('205,200'));
+console.log('PASS secondary route, disputed outcome, equipment, rear-hit timing and totals');
