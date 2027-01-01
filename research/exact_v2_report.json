@@ -1,310 +1,374 @@
 {
-  "elapsed_sec": 136.2,
-  "trials": 300,
+  "elapsed_sec": 1877.8,
+  "trials": 3000,
   "lineups": 251,
   "changes": [
     {
+      "id": "他-24-0|1,554,658",
+      "stage": "他-24-0",
+      "jan_w": 2,
+      "exact_w": 0,
+      "n": 3000,
+      "is_ex": true
+    },
+    {
       "id": "他-96-0|771,819",
       "stage": "他-96-0",
-      "jan_w": 0,
-      "exact_w": 1,
-      "n": 300,
+      "jan_w": 3,
+      "exact_w": 0,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "真レ-170-1|9",
       "stage": "真レ-170-1",
-      "jan_w": 2,
-      "exact_w": 0,
-      "n": 300,
+      "jan_w": 4,
+      "exact_w": 2,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "開眼-62-0|25",
       "stage": "開眼-62-0",
-      "jan_w": 259,
-      "exact_w": 258,
-      "n": 300,
+      "jan_w": 2618,
+      "exact_w": 2603,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "他-18-0|25",
       "stage": "他-18-0",
-      "jan_w": 157,
-      "exact_w": 153,
-      "n": 300,
+      "jan_w": 1543,
+      "exact_w": 1473,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "零レ-165-0|718,801",
       "stage": "零レ-165-0",
-      "jan_w": 126,
-      "exact_w": 147,
-      "n": 300,
+      "jan_w": 1392,
+      "exact_w": 1432,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "他-17-0|25",
       "stage": "他-17-0",
-      "jan_w": 49,
-      "exact_w": 52,
-      "n": 300,
+      "jan_w": 551,
+      "exact_w": 565,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "零レ-82-1|18,25",
       "stage": "零レ-82-1",
-      "jan_w": 74,
-      "exact_w": 89,
-      "n": 300,
+      "jan_w": 724,
+      "exact_w": 862,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "零レ-27-1|25,97",
       "stage": "零レ-27-1",
-      "jan_w": 25,
-      "exact_w": 28,
-      "n": 300,
+      "jan_w": 235,
+      "exact_w": 263,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "零レ-27-1|25,311",
       "stage": "零レ-27-1",
-      "jan_w": 20,
-      "exact_w": 16,
-      "n": 300,
+      "jan_w": 200,
+      "exact_w": 241,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "零レ-27-1|6,25",
       "stage": "零レ-27-1",
-      "jan_w": 10,
-      "exact_w": 6,
-      "n": 300,
+      "jan_w": 92,
+      "exact_w": 91,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "零レ-27-1|13,771",
       "stage": "零レ-27-1",
-      "jan_w": 13,
-      "exact_w": 6,
-      "n": 300,
+      "jan_w": 179,
+      "exact_w": 85,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "真レ-43-1|19",
       "stage": "真レ-43-1",
-      "jan_w": 1,
-      "exact_w": 0,
-      "n": 300,
+      "jan_w": 2,
+      "exact_w": 1,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "真レ-259-1|13",
       "stage": "真レ-259-1",
-      "jan_w": 5,
-      "exact_w": 2,
-      "n": 300,
+      "jan_w": 59,
+      "exact_w": 38,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "真レ-178-1|210,554",
       "stage": "真レ-178-1",
-      "jan_w": 2,
-      "exact_w": 1,
-      "n": 300,
+      "jan_w": 24,
+      "exact_w": 21,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "他-82-0|25",
       "stage": "他-82-0",
-      "jan_w": 16,
-      "exact_w": 10,
-      "n": 300,
+      "jan_w": 155,
+      "exact_w": 129,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "他-38-0|25",
       "stage": "他-38-0",
-      "jan_w": 16,
-      "exact_w": 12,
-      "n": 300,
+      "jan_w": 165,
+      "exact_w": 164,
+      "n": 3000,
       "is_ex": false
+    },
+    {
+      "id": "他-60-0|25,311",
+      "stage": "他-60-0",
+      "jan_w": 5,
+      "exact_w": 6,
+      "n": 3000,
+      "is_ex": true
+    },
+    {
+      "id": "他-24-0|210,554,658",
+      "stage": "他-24-0",
+      "jan_w": 1,
+      "exact_w": 0,
+      "n": 3000,
+      "is_ex": true
     },
     {
       "id": "他-96-0|19,771",
       "stage": "他-96-0",
-      "jan_w": 143,
-      "exact_w": 148,
-      "n": 300,
+      "jan_w": 1349,
+      "exact_w": 1431,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "他-96-0|92,771",
       "stage": "他-96-0",
-      "jan_w": 1,
-      "exact_w": 0,
-      "n": 300,
+      "jan_w": 5,
+      "exact_w": 2,
+      "n": 3000,
+      "is_ex": false
+    },
+    {
+      "id": "真レ-237-1|25,311",
+      "stage": "真レ-237-1",
+      "jan_w": 32,
+      "exact_w": 28,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "真レ-6-1|25",
       "stage": "真レ-6-1",
-      "jan_w": 0,
-      "exact_w": 1,
-      "n": 300,
+      "jan_w": 6,
+      "exact_w": 9,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "他-96-0|211,771",
       "stage": "他-96-0",
-      "jan_w": 68,
-      "exact_w": 72,
-      "n": 300,
+      "jan_w": 620,
+      "exact_w": 677,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "他-96-0|210,771",
       "stage": "他-96-0",
-      "jan_w": 23,
-      "exact_w": 25,
-      "n": 300,
+      "jan_w": 230,
+      "exact_w": 282,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "他-96-0|19,801",
       "stage": "他-96-0",
-      "jan_w": 188,
-      "exact_w": 177,
-      "n": 300,
+      "jan_w": 1726,
+      "exact_w": 1789,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "真レ-94-1|25",
       "stage": "真レ-94-1",
-      "jan_w": 1,
-      "exact_w": 8,
-      "n": 300,
+      "jan_w": 21,
+      "exact_w": 71,
+      "n": 3000,
+      "is_ex": false
+    },
+    {
+      "id": "真レ-34-2|21,25",
+      "stage": "真レ-34-2",
+      "jan_w": 0,
+      "exact_w": 5,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "真レ-8-1|247",
       "stage": "真レ-8-1",
-      "jan_w": 22,
-      "exact_w": 35,
-      "n": 300,
+      "jan_w": 268,
+      "exact_w": 317,
+      "n": 3000,
+      "is_ex": false
+    },
+    {
+      "id": "真レ-176-1|25",
+      "stage": "真レ-176-1",
+      "jan_w": 99,
+      "exact_w": 71,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "真レ-13-1|25",
       "stage": "真レ-13-1",
-      "jan_w": 118,
-      "exact_w": 109,
-      "n": 300,
+      "jan_w": 1232,
+      "exact_w": 1135,
+      "n": 3000,
+      "is_ex": false
+    },
+    {
+      "id": "真レ-95-1|13",
+      "stage": "真レ-95-1",
+      "jan_w": 2,
+      "exact_w": 1,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "真レ-116-1|25",
       "stage": "真レ-116-1",
-      "jan_w": 34,
-      "exact_w": 17,
-      "n": 300,
+      "jan_w": 371,
+      "exact_w": 156,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "真レ-146-1|311",
       "stage": "真レ-146-1",
-      "jan_w": 4,
-      "exact_w": 5,
-      "n": 300,
+      "jan_w": 41,
+      "exact_w": 36,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "真レ-128-1|25",
       "stage": "真レ-128-1",
-      "jan_w": 3,
-      "exact_w": 1,
-      "n": 300,
+      "jan_w": 26,
+      "exact_w": 12,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "超獣-45-0|658",
       "stage": "超獣-45-0",
-      "jan_w": 1,
-      "exact_w": 3,
-      "n": 300,
+      "jan_w": 5,
+      "exact_w": 14,
+      "n": 3000,
+      "is_ex": false
+    },
+    {
+      "id": "超獣-59-0|653,724",
+      "stage": "超獣-59-0",
+      "jan_w": 9,
+      "exact_w": 22,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "開眼-55-0|13",
       "stage": "開眼-55-0",
-      "jan_w": 234,
-      "exact_w": 217,
-      "n": 300,
+      "jan_w": 2332,
+      "exact_w": 2191,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "真レ-180-1|25,247",
       "stage": "真レ-180-1",
-      "jan_w": 0,
-      "exact_w": 3,
-      "n": 300,
+      "jan_w": 18,
+      "exact_w": 12,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "真レ-154-0|25",
       "stage": "真レ-154-0",
-      "jan_w": 60,
-      "exact_w": 13,
-      "n": 300,
+      "jan_w": 559,
+      "exact_w": 122,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "真レ-187-2|25",
       "stage": "真レ-187-2",
-      "jan_w": 11,
-      "exact_w": 6,
-      "n": 300,
+      "jan_w": 73,
+      "exact_w": 60,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "真レ-78-1|25",
       "stage": "真レ-78-1",
-      "jan_w": 3,
-      "exact_w": 2,
-      "n": 300,
+      "jan_w": 25,
+      "exact_w": 36,
+      "n": 3000,
+      "is_ex": false
+    },
+    {
+      "id": "超獣-13-0|25",
+      "stage": "超獣-13-0",
+      "jan_w": 1,
+      "exact_w": 0,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "零レ-92-0|21,658",
       "stage": "零レ-92-0",
-      "jan_w": 1,
-      "exact_w": 2,
-      "n": 300,
+      "jan_w": 4,
+      "exact_w": 6,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "他-34-0|9",
       "stage": "他-34-0",
-      "jan_w": 13,
-      "exact_w": 8,
-      "n": 300,
+      "jan_w": 119,
+      "exact_w": 109,
+      "n": 3000,
       "is_ex": false
     },
     {
       "id": "他-96-0|1,771",
       "stage": "他-96-0",
-      "jan_w": 18,
-      "exact_w": 15,
-      "n": 300,
-      "is_ex": false
-    },
-    {
-      "id": "他-37-0|25",
-      "stage": "他-37-0",
-      "jan_w": 0,
-      "exact_w": 1,
-      "n": 300,
+      "jan_w": 165,
+      "exact_w": 137,
+      "n": 3000,
       "is_ex": false
     }
   ]
