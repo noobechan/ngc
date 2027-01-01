@@ -207,7 +207,7 @@ function drawBattle(q,force=false){
  next?tr('다음  ','次  ')+actionName(next)+'  ·  '+((next[0]-f)/30).toFixed(2)+'s':tr('전선 확인','前線を確認');
  const effect=d.motion[NGCField.after(d.motion,f)-1];
  if(effect&&f-effect[0]<20)cue=actionName(effect);
- const settings={jp,en,name:shortName,role:roleClass,...opts};
+ const stageKey=q.stageKey||active?.k;const settings={jp,en,name:shortName,role:roleClass,bg:D.gates[stageKey]?.[14]||0,pics:D.pics,...opts};
  if(q.twin){
    const [tag,t]=q.twinMeta;
    NGCField.render($('twinCanvas').getContext('2d'),q.twin,time,{...settings,select:0,cue:tr('변경 · ','変更 · ')+alternateLabel(tag)+(time<t?' −'+((t-time)/30).toFixed(2)+'s':'')});
