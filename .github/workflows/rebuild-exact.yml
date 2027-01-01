@@ -1,0 +1,41 @@
+name: Rebuild NGC (Exact Physics V2 & Single-File HTML)
+on:
+  workflow_dispatch:
+    inputs:
+      trials:
+        description: 'Matched seeds per lineup (multiple of 3)'
+        required: false
+        default: '300'
+permissions:
+  contents: write
+jobs:
+  build-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Verify regression tests and rebuild ngc.html
+        run: |
+          python3 research/certify01.py
+          python3 build.py
+          node research/year.test.js
+          node research/sheet.test.js
+          node research/calendar.test.js
+          node research/equipment.test.js
+          node research/film.test.js
+          node research/interface.test.js
+      - name: Run exact-mode BCU physics audit
+        run: |
+          python3 research/search_exact_v2.py --trials "${{ github.event.inputs.trials || '300' }}" --threads 4 --out exact_v2_report.json
+      - name: Commit rebuilt ngc.html and exact_v2_report.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ngc.html research/exact_v2_report.json
+          git diff --cached --quiet || git commit -m "Rebuild ngc.html and refresh exact-mode V2 audit report"
+          git push
