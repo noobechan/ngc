@@ -7,11 +7,11 @@ Object.assign(paths,labIcon);
 const icon=(k,cl='')=>`<svg aria-hidden="true" class="${cl}" viewBox="0 0 24 24"><path d="${paths[k]}"/></svg>`;
 const esc=x=>String(x??'').replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';'),fmt=n=>Number(n).toLocaleString('en-US'),pc=(w,n)=>n?(w&&w/n<0.0001?(100*w/n).toFixed(6):w&&w/n<.001?(100*w/n).toFixed(4):(100*w/n).toFixed(2)).replace(/(\.\d*?[1-9])0+$|\.0+$/,'$1')+'%':'—';
 const frac=(w,n)=>fmt(w)+' / '+fmt(n), slug=s=>String(s).toLowerCase().normalize('NFKC').replace(/[\s・·()[\]★!]/g,''),read=(key,def)=>{try{return JSON.parse(localStorage.getItem('ngc.'+key))??def}catch{return def}},save=(key,val)=>{try{localStorage.setItem('ngc.'+key,JSON.stringify(val));return true}catch{return false}};
-let jp=read('jp',navigator.language.startsWith('ja')), tr=(a,b)=>jp?b:a, sec=f=>f<0?'—':(f/30).toFixed(2)+tr('초','秒'),F=f=>`${sec(f)} · ${f}F`;
+let locale=read('locale',read('jp',null)!=null?(read('jp',false)?'ja':'kr'):/^ja/i.test(navigator.language)?'ja':/^en/i.test(navigator.language)?'en':'kr'),jp=locale==='ja',en=locale==='en',tr=(a,b,c)=>en?(c??english(a)):jp?b:a, sec=f=>f<0?'—':(f/30).toFixed(2)+tr('초','秒'),F=f=>`${sec(f)} · ${f}F`;
 const tag=(s,c='')=>`<span class="tag ${c}">${s}</span>`, act=(a,s,c='btn',val='',more='')=>`<button type="button" class="${c}" data-act="${a}" data-v="${esc(val)}" ${more}>${s}</button>`, ico=(a,k,title,v='',cl='')=>act(a,icon(k),'ico '+cl,v,`aria-label="${esc(title)}" title="${esc(title)}"`),link=(url,s)=>/^https?:\/\//.test(url)?`<a class="btn" target="_blank" rel="noreferrer noopener" href="${esc(url)}">${s}${icon('out')}</a>`:'';
-const cat=t=>tr(t[1],catName[t[1]][1]),art=t=>`<img class="titlepic" alt="" src="${D.art[catName[t[1]][0]]}">`,stage=t=>esc(tr(t[3].replace(/\s+[1-4]관$/,''),t[4])),map=t=>esc(tr(t[2],t[32])),crown=t=>t[5]>1||[0,13,34].includes(Math.floor(t[11]/1000))?`<span class="crown" aria-label="${t[5]}관">${icon('crown')}${t[5]}</span>`:'',unit=i=>esc((D.U[i]||[])[jp?9:0]||'–'),enemy=i=>esc(D.E[i]?.[+jp]||i),img=i=>D.pics[i]?`<span class="uicon"><img loading="lazy" src="${D.pics[i]}" alt=""></span>`:'',ids=s=>s.split(',').map(Number),names=s=>ids(s).map(unit).join(' · ');
+const cat=t=>tr(t[1],catName[t[1]][1]),art=t=>`<img class="titlepic" alt="" src="${D.art[catName[t[1]][0]]}">`,stage=t=>esc(en?D.en.stages[t[0]]:tr(t[3].replace(/\s+[1-4]관$/,''),t[4])),map=t=>esc(en?D.en.maps[t[11]]:tr(t[2],t[32])),crown=t=>t[5]>1||[0,13,34].includes(Math.floor(t[11]/1000))?`<span class="crown" aria-label="${stageNumber(t)}">${icon('crown')}${t[5]}</span>`:'',unit=i=>esc(en?(D.en.units[i]?.[0]|| (i===3599?"Iron Wall":"Unit "+i)):(D.U[i]||[])[jp?9:0]||'–'),enemy=i=>esc(en?(D.en.enemies[i]||"Enemy "+i):D.E[i]?.[+jp]||i),img=i=>D.pics[i]?`<span class="uicon"><img loading="lazy" src="${D.pics[i]}" alt=""></span>`:'',ids=s=>s.split(',').map(Number),names=s=>ids(s).map(unit).join(' · ');
 const aliases={25:'각무 각성무트 무트',92:'대광고무 대광란고무 대광고',97:'대광섬',311:'꼬섬 꼬맹이섬',210:'꼬고무',554:'우리르',19:'해골',718:'냥코콘',801:'냐톤',771:'노바',658:'배달'};
-const uid=i=>[D.U[i]?.[0],D.U[i]?.[9],aliases[i],...(D.aliases[i]||[])].join(' ');
+const uid=i=>[D.U[i]?.[0],D.U[i]?.[9],aliases[i],...(D.en.units[i]||[]),...(D.aliases[i]||[])].join(' ');
 const searchIndex={},winRate=c=>c.r[0].w/c.r[0].n,qual=c=>c.r[0].w?2:c.r[0].b?1:0;
 const liveSheet=NGCsheet.start(D);
 function sourceBar(){
@@ -43,7 +43,7 @@ function syncSheet(){
 function indexRecords(){
  for(const k of Object.keys(grouped))delete grouped[k];
  for(const c of all){if(c.done)continue;(grouped[c.k]||(grouped[c.k]=[])).push(c);c.units=ids(c.d);c.search=slug(c.units.map(uid).join(' '));c.scans=Object.values(c.st).reduce((a,b)=>[a[0]+b[0],a[1]+b[1]],[0,0])}
-for(const t of D.T){const k=t[0];searchIndex[k]=slug([k,t[1],catName[t[1]][1],t[2],t[3],t[4],t[32],t[7],t[8],t[24],...t[9],...t[10].map(uid),...(D.M[k]?.[4]||[]).flatMap(w=>D.E[w[0]]||[])].join(' '));grouped[k]?.sort((a,b)=>Number(!!a.r[0].holdout)-Number(!!b.r[0].holdout)||qual(b)-qual(a)||winRate(b)-winRate(a)||(b.r[0].b||0)-(a.r[0].b||0))}
+for(const t of D.T){const k=t[0];searchIndex[k]=slug([k,D.en.stages[k],D.en.maps[t[11]],english(t[1]),t[1],catName[t[1]][1],t[2],t[3],t[4],t[32],t[7],t[8],t[24],...t[9],...t[10].map(uid),...(D.M[k]?.[4]||[]).flatMap(w=>[...(D.E[w[0]]||[]),D.en.enemies[w[0]]])].join(' '));grouped[k]?.sort((a,b)=>Number(!!a.r[0].holdout)-Number(!!b.r[0].holdout)||qual(b)-qual(a)||winRate(b)-winRate(a)||(b.r[0].b||0)-(a.r[0].b||0))}
 }
 indexRecords();
 let prefs=()=>({category:'',crown:'',from:'',to:'',outcome:'',way:'',noOrb:false,noSnip:false,perDeck:false,noCannon:false,include:"",exclude:""}), state={page:'candidates',reg:'',q:'',sort:'rate',...prefs()},nmax=24,bookmarks=new Set(read('stars',[])),recent=read('recent',[]),result=[],active=null,view='',dialogId='',vlimit=16,vmode='all',vsort='wins',vquery='',timeStatus={},ds={},manual={},av={},clock,busy=false,cache={},timer,modalOpen=false;
@@ -54,8 +54,8 @@ for(const s of ['kr','ja']){
 }
 function nav(){
  const labels=[[tr('갱신 후보','更新候補'),'grid','candidates'],[tr('전체 기록','全記録'),'list','records'],[tr('현재 일정','開催中'),'cal','calendar'],[tr('보관함','保存済み'),'bookmark','saved']];
- $('top').innerHTML=act('home',`<img src="${$('loader').querySelector('img').src}" alt="">${tr('기캐플 모의전','無課金 模擬戦')}`,'brand')+`<nav class="nav">${labels.map(([s,i,p])=>act('page',icon(i)+s,'',p,`aria-current="${p===state.page}"`)).join('')}</nav><div class="icons">${seg('lang',[['kr','KR'],['ja','JP']],jp?'ja':'kr','seg lang')}${ico('theme',document.documentElement.dataset.theme==='dark'?'sun':'moon',tr('테마 전환','テーマ切替'))}${ico('info','info',tr('자료 안내','データについて'))}</div>`;
- document.documentElement.lang=jp?'ja':'ko';document.title=tr('기캐플 모의전','無課金 模擬戦')+' · NGC';
+ $('top').innerHTML=act('home',`<img src="${$('loader').querySelector('img').src}" alt="">${tr('기캐플 모의전','無課金 模擬戦')}`,'brand')+`<nav class="nav">${labels.map(([s,i,p])=>act('page',icon(i)+s,'',p,`aria-current="${p===state.page}"`)).join('')}</nav><div class="icons">${seg('lang',[['kr','KR'],['ja','JP'],['en','EN']],en?'en':jp?'ja':'kr','seg lang')}${ico('theme',document.documentElement.dataset.theme==='dark'?'sun':'moon',tr('테마 전환','テーマ切替'))}${ico('info','info',tr('자료 안내','データについて'))}</div>`;
+ document.documentElement.lang=en?'en':jp?'ja':'ko';document.title=tr('기캐플 모의전','無課金 模擬戦')+' · NGC';
  $('foot').innerHTML=act('info',tr('검증 기준과 출처','検証条件・出典'),'textbtn')+`<a href="https://noobechan.github.io/nogacha/" target="_blank" rel="noopener">Nogacha ↗</a><a href="https://github.com/noobechan/ngc" target="_blank" rel="noopener">GitHub ↗</a>`+act('licenses',tr('라이선스','ライセンス'),'textbtn');
  $('toTop').innerHTML=icon('up')
 }
@@ -64,7 +64,7 @@ function select(k,title,rows,val=state[k]){return `<div class="select"><select a
 function field(k,label,rows){return `<label class="field"><span>${label}</span>${select(k,label,[['',tr('전체','すべて')],...rows])}</label>`}
 const isCal=()=>state.page==='calendar',isRec=()=>state.page==='records',isSaved=()=>state.page==='saved',filterCount=()=>Object.keys(prefs()).filter(k=>state[k]).length;
 function filters(){
- const optUnits=[...new Set(all.filter(c=>!c.done).flatMap(c=>c.units))].map(i=>[i,unit(i)]).sort((a,b)=>a[1].localeCompare(b[1],jp?'ja':'ko'));
+ const optUnits=[...new Set(all.filter(c=>!c.done).flatMap(c=>c.units))].map(i=>[i,unit(i)]).sort((a,b)=>a[1].localeCompare(b[1],en?'en':jp?'ja':'ko'));
  const range=n=>Array.from({length:n},(_,i)=>[i+1,i+1+tr('덱','枠')]);
  const check=(k,s)=>`<label class="check"><input type="checkbox" data-field="${k}" ${state[k]?'checked':''}>${s}</label>`;
  return `<div class="filters panel"><div class="row"><h3 class="flex">${icon('filter')}${tr('상세 필터','絞り込み')}</h3>${act('clear',icon('reset')+tr('초기화','リセット'),'reset')}</div>
@@ -101,9 +101,12 @@ function matchCand(t,c){
  if(s.to&&s.to!=us.length||s.way&&classify(t,us)!==s.way)return false;
  if(s.noOrb&&(p?p[3]!==0:/강화|비용 감소|캐시백|재생산/.test(t[26]))||s.noSnip&&(p?p[4]&1:t[26].includes('스냥이퍼 켬')))return false;
  if(c&&s.page==='candidates'&&!s.outcome&&!s.q&&c.r[0].holdout)return false;
+ if(c&&c.r[0].holdout&&['yes','rare','solo','video','fresh','control','paired'].includes(s.outcome))return false;
  if(s.q){let q=slug(searchIndex[t[0]]+' '+(c?.search||us.map(uid).join(' ')));if(!s.q.split(/\s+/).every(w=>q.includes(slug(w))))return false}
  if(isSaved()&&!bookmarks.has(c?.id||t[0])&&!(t.done&&[...bookmarks].some(id=>D.C[id]?.k===t[0])))return false;
  switch(s.outcome){
+ case 'paired':return c&&!!c.r[0].rounds?.length;
+ case 'explore':return !!D.year.examples[c?.id];
  case 'held':return !!c?.r[0].holdout;
  case 'alt':return !!c&&!!D.alt.results[c.id]?.val?.w;
  case 'near':return !c&&!!D.near[t[0]]&&D.near[t[0]][0][0].split(',').length<t[6];
@@ -128,7 +131,7 @@ function compute(){
   if(!matchBase(t))continue;
   let cs=(grouped[t[0]]||[]).filter(c=>matchCand(t,c));
   if(!cs.length){
-   if((isRec()||isCal()||isSaved()||state.outcome==='near')&&!grouped[t[0]]&&matchCand(t,null))rows.push({t,c:null,cs:[],id:t[0]});
+   if((isRec()||isCal()||isSaved()||state.outcome==='near')&&(!grouped[t[0]]||state.outcome==='near')&&matchCand(t,null))rows.push({t,c:null,cs:[],id:t[0]});
    continue
   }
   if(precision!=='')cs.sort((a,b)=>rankRate(b)-rankRate(a));
@@ -138,21 +141,21 @@ function compute(){
   for(const c of state.perDeck&&!isRec()&&!isCal()?cs:cs.slice(0,1))rows.push({t,c,cs,id:c.id});
  }
  let sort=state.sort;
- rows.sort((a,b)=>sort==='name'?stage(a.t).localeCompare(stage(b.t),jp?'ja':'ko'):sort==='rare'?(rateOf(a)||2)-(rateOf(b)||2):sort==='cut'?(b.t[6]-(b.c?.units||b.t[28]).length)-(a.t[6]-(a.c?.units||a.t[28]).length)||rateOf(b)-rateOf(a):sort==='count'?(b.c?.nv||0)-(a.c?.nv||0):sort==='original'?0:rateOf(b)-rateOf(a)||(b.c?qual(b.c):-1)-(a.c?qual(a.c):-1)||(b.c?.nv||0)-(a.c?.nv||0));
+ rows.sort((a,b)=>sort==='name'?stage(a.t).localeCompare(stage(b.t),en?'en':jp?'ja':'ko'):sort==='rare'?(rateOf(a)||2)-(rateOf(b)||2):sort==='cut'?(b.t[6]-(b.c?.units||b.t[28]).length)-(a.t[6]-(a.c?.units||a.t[28]).length)||rateOf(b)-rateOf(a):sort==='count'?(b.c?.nv||0)-(a.c?.nv||0):sort==='original'?0:rateOf(b)-rateOf(a)||(b.c?qual(b.c):-1)-(a.c?qual(a.c):-1)||(b.c?.nv||0)-(a.c?.nv||0));
  if(isCal())rows.sort((a,b)=>calendarView==='now'?Number(isLimited(b.t))-Number(isLimited(a.t)):calTime(a.t)-calTime(b.t));
  if(state.outcome==='near')rows.sort((a,b)=>D.near[a.id][1][8]/a.t[18]-D.near[b.id][1][8]/b.t[18]);
  return rows
 }
 const isLimited=t=>['kr','ja'].some(s=>(!state.reg||state.reg===s)&&av[s][t[0]].type==='live');
-function items(us,fallback=[]){return `<span class="uitems">${us.map((i,j)=>`<span class="uitem">${img(i)}<b>${jp&&D.U[i]?unit(i):esc(fallback[j]||D.U[i]?.[0]||'–')}</b></span>`).join('')}</span>`}
+function items(us,fallback=[]){return `<span class="uitems">${us.map((i,j)=>`<span class="uitem">${img(i)}<b>${(jp||en)&&D.U[i]?unit(i):esc(fallback[j]||D.U[i]?.[0]||'–')}</b></span>`).join('')}</span>`}
 function decks(t,s){let us=ids(s);return `<div class="decks"><div class="slot"><span class="cap">${tr('기존','記録')} ${t[6]}${tr('덱','枠')}</span>${items(t[10],t[9])}</div>${icon('arrow','arr')}<div class="slot after"><span class="cap">${tr('목표','候補')} ${us.length}${tr('덱','枠')} · −${t[6]-us.length}</span>${items(us)}</div></div>`}
 const star=id=>ico('star','bookmark',bookmarks.has(id)?tr('보관 취소','保存を解除'):tr('보관','保存'),id,'bookmark '+(bookmarks.has(id)?'saved':''));
-const statusTag=c=>c?.r[0].holdout?tag(reason(c.r[0]),'w'):!c?tag(tr('승리 미확인','勝利未確認')):qual(c)===0&&!c.one?tag(tr('이전 후보','過去候補'),'w'):qual(c)===0?tag(tr('탐색만 성공','探索のみ'),'w'):qual(c)===1?tag(tr('뒷판만 성공','後半のみ'),'w'):c.r[0].w===1?tag(tr('단 1승','1勝のみ'),'w'):winRate(c)<.01?tag(tr('1% 미만','1%未満'),'w'):tag(tr('재시험 성공','再試験で勝利'),'g');
+const statusTag=c=>D.year.examples[c?.id]?tag(tr('탐색만 성공','探索のみ'),'w'):c?.r[0].holdout?tag(reason(c.r[0]),'w'):!c?tag(tr('승리 미확인','勝利未確認')):qual(c)===0&&!c.one?tag(tr('이전 후보','過去候補'),'w'):qual(c)===0?tag(tr('탐색만 성공','探索のみ'),'w'):qual(c)===1?tag(tr('뒷판만 성공','後半のみ'),'w'):c.r[0].w===1?tag(tr('단 1승','1勝のみ'),'w'):winRate(c)<.01?tag(tr('1% 미만','1%未満'),'w'):tag(tr('재시험 성공','再試験で勝利'),'g');
 function numcol(w,n){let str=pc(w,n);return `<div class="numcol"><div class="rate ${str.length>7?'tiny':''} ${w?'positive':'muted'}">${str}</div><span class="digit">${frac(w,n)}</span></div>`}
 function card({t,c,cs,id}){
  if(state.outcome==='near')return closeCard(t,id);
  if(!c&&t.done)return '<article class="card" data-card="'+esc(id)+'"><div class="cardtop">'+art(t)+'<div class="grow"><div class="meta">'+cat(t)+' · '+map(t)+'</div><div class="titleline">'+act('detail',stage(t),'name',id)+crown(t)+'</div></div>'+tag(t[6]+tr('덱 달성','枠達成'),'g')+star(id)+'</div><div class="sheetUnits">'+items(t[10],t[9])+'</div><div class="cardfoot"><span class="sub">'+esc(t[7])+' · '+esc(t[8])+'</span></div></article>';
- let a=c?.r[0],k=t[0],[w,n]=a?state.outcome==='alt'?trialRate(D.alt.results[c.id].val):sample(c):[t[15],120];
+ let a=c?.r[0],k=t[0],[w,n]=a?state.outcome==='alt'?trialRate(D.alt.results[c.id].val):sample(c):D.year.front[t[0]]?[0,0]:[t[15],120];
  let note=a?.holdout&&!a.w?(a.pre?tr('앞뒤 연속','連戦'):tr('수정 모형','修正後')):c?(qual(c)===1?tr('뒷판 ','後半 ')+pc(precision!==''&&a.bg?a.bg[+precision]:a.b,precision!==''&&a.bg?n:a.n):qual(c)===0&&!c.one?tr('재현 대기','再現待ち'):qual(c)===0?tr('탐색 ','探索 ')+pc(...c.scans):a.pre?tr('앞뒤 연속','連戦'):tr('시나리오 ','シナリオ ')+fmt(c.nv)):tr('기존 기록 · ','記録 · ')+esc(t[7]);
  let tags=state.outcome==='alt'?tag(tr('후방 제외 · 별도 재시험','後方なし・別試験'),'w'):(c?.fresh?tag(tr('신규','新着'),'b'):'')+(c&&a.w&&!a.holdout&&precision!==''?(w===0?tag(tr('선택 조건 0승','この条件は0勝'),'w'):w===1?tag(tr('단 1승','1勝のみ'),'w'):tag(pickName(precision),'g')):statusTag(c))+(isLimited(t)?tag(tr('기간 한정','期間限定'),'b'):(av.kr[k].type==='map'?tag(tr('지도 필요','地図が必要')):''));return `<article class="card" data-card="${esc(id)}"><div class="cardtop">${art(t)}<div class="grow"><div class="meta">${cat(t)} · ${map(t)}</div><div class="titleline">${act('detail',stage(t),'name',id)}${crown(t)}</div></div>${numcol(w,n)}${star(id)}</div>
  ${decks(t,a?a.p[0]:t[28].join(','))}
@@ -164,11 +167,11 @@ function render(again=true){
  if(again)nmax=24;
  result=compute();
  let ct=new Set(result.map(a=>a.t[0])).size,nd=state.perDeck&&!isRec()&&!isCal()?result.length:result.reduce((n,a)=>n+a.cs.length,0);
- const tabs=isCal()?[['',tr('전체','全て')],...(calendarView==='now'?[['limited',tr('기간 한정','期間限定')]]:[]),['yes',tr('재시험 성공','再試験で勝利')]]:isSaved()?[['',tr('저장됨','保存済み')],['yes',tr('재시험 성공','再試験で勝利')]]:[...(isRec()?[['',tr('전체','すべて')]]:[['',state.q?tr('검색','検索'):tr('재현 후보','再現候補')],['held',tr('재검토','要検証')],['alt',tr('후방 제외 대안','後方なし別案')],['all',tr('전체','すべて')]]),['fresh',tr('신규','新着')],['control',tr('두 판 비교','2戦比較')],['video',tr('전투 영상','戦闘映像')],['yes',tr('재시험 성공','再試験で勝利')],['rare',tr('1% 미만','1%未満')],['solo',tr('단 1승','1勝のみ')],['back',tr('뒷판만','後半のみ')],['old',tr('미재현','未再現')],['near',tr('미승 단서','惜敗')],...(isRec()?[['none',tr('미승','未勝利')]]:[])];
+ const tabs=isCal()?[['',tr('전체','全て')],...(calendarView==='now'?[['limited',tr('기간 한정','期間限定')]]:[]),['yes',tr('재시험 성공','再試験で勝利')]]:isSaved()?[['',tr('저장됨','保存済み')],['yes',tr('재시험 성공','再試験で勝利')]]:[...(isRec()?[['',tr('전체','すべて')]]:[['',state.q?tr('검색','検索'):tr('재현 후보','再現候補')],['paired',tr('연속 성공','連勝','Paired wins')],['explore',tr('탐색만 성공','探索のみ')],['held',tr('재검토','要検証')],['alt',tr('후방 제외 대안','後方なし別案')],['all',tr('전체','すべて')]]),['fresh',tr('신규','新着')],['control',tr('두 판 비교','2戦比較')],['video',tr('전투 영상','戦闘映像')],['yes',tr('재시험 성공','再試験で勝利')],['rare',tr('1% 미만','1%未満')],['solo',tr('단 1승','1勝のみ')],['back',tr('앞판 미승','前半未勝','First stage lost')],['old',tr('미재현','未再現')],['near',tr('미승 단서','惜敗')],...(isRec()?[['none',tr('미승','未勝利')]]:[])];
  if(state.page==='candidates'&&state.outcome==='near')nd=ct;
  let title=isRec()?tr('전체 기록','全記録'):isCal()?tr('현재 일정','開催中'):isSaved()?tr('보관함','保存済み'):tr('갱신 후보','更新候補');
  let sort=state.outcome==='near'||isCal()&&calendarView!=='now'?'':select('sort',tr('정렬','並べ替え'),[['rate',tr('승률 높은 순','勝率順')],['rare',tr('희귀 승리순','低勝率順')],['cut',tr('덱 감소순','削減数順')],['count',tr('시나리오순','条件数順')],['name',tr('이름순','名前順')],['original',tr('원시트 순','元の順番')]]);
- $('titlebar').innerHTML='<div id="sheetStatus">'+sourceBar()+'</div>'+researchHeader()+`<div class="rowhead"><div class="heading"><h1>${title}</h1><span class="muted" aria-live="polite">${fmt(ct)}${tr('개 스테이지','ステージ')}${!isCal()&&!isRec()?' · '+fmt(nd)+tr('개 편성','編成'):''}</span></div>${sort}</div>
+ $('titlebar').innerHTML='<div id="sheetStatus">'+sourceBar()+'</div>'+yearBar()+researchHeader()+`<div class="rowhead"><div class="heading"><h1>${title}</h1><span class="muted" aria-live="polite">${fmt(ct)}${tr('개 스테이지','ステージ')}${!isCal()&&!isRec()?' · '+fmt(nd)+tr('개 편성','編成'):''}</span></div>${sort}</div>
  ${isCal()?calSwitch():''}
  ${state.page==='candidates'&&state.outcome!=='near'?analysisMenu():''}
  ${seg('outcome',tabs,state.outcome)}
@@ -209,11 +212,12 @@ function setup(p){
  if(mode===75)how=tr('성 첫 타 전 앞칸은 재생산마다 '+sec(z)+' 대기','敵城攻撃まで前衛は再生産後に'+sec(z)+'待つ');
  const base={2:['물총포','水鉄砲'],4:['슬로우포','スロウ砲'],8:['철벽포','鉄壁砲'],64:['천둥포','かみなり砲'],128:['캐논포','キャノンブレイク砲'],256:['천사포','エンジェル砲'],512:['저주포','呪い砲']};
  let sh=Math.floor(e/16384),kind=Math.floor(sh/10000),delay=sh%10000;
- let floor=base[e&974]?.[+jp],sn=(e&1)?[tr('켬','使用'),tr('첫 생산 후 켬','初生産から'),tr('적 성 첫 타 후 켬','敵城攻撃後から'),tr('적 성 첫 타 후 끔','敵城攻撃後に停止')][e>>10&3]:tr('끔','なし');
+ let floor=en?english(base[e&974]?.[0]):base[e&974]?.[+jp],sn=(e&1)?[tr('켬','使用'),tr('첫 생산 후 켬','初生産から'),tr('적 성 첫 타 후 켬','敵城攻撃後から'),tr('적 성 첫 타 후 끔','敵城攻撃後に停止')][e>>10&3]:tr('끔','なし');
+ if(en)how=enRule(mode,z,a,b)||how;
  if(p.length>5){how=tactic(p)||how;sn=sniperRule(p)}
  const cannon=p.length>5?cannonRule(p):kind?(kind===1?tr('천사포','エンジェル砲'):tr('천둥포','かみなり砲'))+' · '+(kind===3?tr('시작 후 ','開始から '):tr('적 성 첫 타 후 ','敵城攻撃から '))+sec(delay)+tr(' (최단 31.70초)','（最速31.70秒）'):tr('발사 안 함','使用なし');
  const orbLabels={23:['검은 적 피해 감소','黒ダメージ軽減'],24:['메탈 피해 감소','メタル軽減'],25:['에이리언 피해 감소','エイリアン軽減'],26:['좀비 피해 감소','ゾンビ軽減'],27:['고대종 피해 감소','古代種軽減'],2:['떠있는 적 피해 감소','浮きダメージ軽減'],3:['천사 피해 감소','天使ダメージ軽減'],1:['빨간 적 피해 감소','赤ダメージ軽減'],4:['악마 피해 감소','悪魔ダメージ軽減'],9:['빨간 적 엄강','赤に強い'],10:['비용 감소 S','コスト減 S'],11:['재생산 S','再生産 S'],12:['비용 감소 20%','コスト減 20%'],13:['캐시백 S','キャッシュバック S']};
- const orbs=o>=1000000?ls.slice(0,2).map((id,i)=>[id,(i?o:Math.floor(o/1000))%1000]).filter(([,v])=>v).map(([i,v])=>unit(i)+' · '+(orbLabels[v]?.[+jp]||v)+(p.length<8?'':([1,2,3,4,23,24,25,26,27].includes(v)?' S −20%':v===11?tr(' · 짝수 생산 전 −15%',' · 偶数生産前 −15%'):v===10?tr(' · 짝수 −30%',' · 偶数 −30%'):v===13?tr(' · 짝수 사망 시 50%',' · 偶数撃破時50%'):''))).join(' / '):o>100?unit(o%1000)+tr(' 레전드 강화 S (+50%)',' レジェンド強化S (+50%)'):o?ls.filter(i=>D.U[i][8]).map(unit).join(' · ')+tr(' 레전드 강화 ',' レジェンド強化 ')+(o===50?'S':'A')+` (+${o}%)`:tr('없음','なし');
+ const orbs=o>=1000000?ls.slice(0,2).map((id,i)=>[id,(i?o:Math.floor(o/1000))%1000]).filter(([,v])=>v).map(([i,v])=>unit(i)+' · '+((en?english(orbLabels[v]?.[0]):orbLabels[v]?.[+jp])||v)+(p.length<8?'':([1,2,3,4,23,24,25,26,27].includes(v)?' S −20%':v===11?tr(' · 짝수 생산 전 −15%',' · 偶数生産前 −15%'):v===10?tr(' · 짝수 −30%',' · 偶数 −30%'):v===13?tr(' · 짝수 사망 시 50%',' · 偶数撃破時50%'):''))).join(' / '):o>100?unit(o%1000)+tr(' 레전드 강화 S (+50%)',' レジェンド強化S (+50%)'):o?ls.filter(i=>D.U[i][8]).map(unit).join(' · ')+tr(' 레전드 강화 ',' レジェンド強化 ')+(o===50?'S':'A')+` (+${o}%)`:tr('없음','なし');
  return [[tr('첫 생산 허용','生産開始'),t?F(t):tr('자금 확보 즉시','資金が貯まり次第')],[tr('생산 규칙','生産順'),how],[tr('토대','土台'),floor?floor+(p.length>=8?' Lv.20 · −15%':''):tr('효과 없음','補正なし')],...(p.length>=8?[[tr('장식','装飾'),decorName(p[7]%8)]]:[]),[tr('스냥이퍼','スニャイパー'),sn],[tr('대포','にゃんこ砲'),cannon],[tr('본능옥 가정','本能玉の仮定'),orbs]]
 }
 function rules(p){return setup(p).map(([k,v])=>`<div class="gridline"><small style="width:78px;flex:none">${k}</small><span>${v}</span></div>`).join('')}
@@ -230,7 +234,7 @@ function shownGuide(t,c){
  };
  const jaTips={0:'アミーゴが出た後、22.37秒でムート。城の初撃と衝撃波の直後に前線が空くか確認。城だけに当てた際の爆波の扱いで結果が大きく変わる。',1:'スリラーズを引きつけ、27.60秒にムート。最初の被弾で慌てず、ゾンビの復活前に押し込む。',3:'14秒から前衛を3体出し、4体目より先に後衛の資金を確保。衝撃波の後も前衛を切らさない。',15:'23.07秒にムート。38秒にかみなり砲を撃ち、出現時の衝撃波の後を狙う。',7:'先に忍者を出し、敵城到達後もムートの資金を残す。忍者とムートの城攻撃を区別する。',6:'前衛2体のあとに生産を止めてムートへ。メタルを相手に3体目を急ぎすぎない。',9:'13.50秒から76Fごとに生産。敵城の初撃に合わせてエンジェル砲を使う。',12:'8秒から生産し、重ねた味方の波動を後方に通す。強化AとSを比較する。',10:'敵城への初撃から80Fでかみなり砲。届く範囲を確認する。',4:'安い壁を優先しながらウリルを重ねる。長期戦なので時間切れに注意。',8:'20.20秒にムートを出し、39.23秒にかみなり砲。特殊な城の判定に依存する。',11:'34.07秒でムート、41.87秒にかみなり砲。42.77秒に2体を同時に止めた1勝。'};
  const jspecial={'他-93-0':'花火職人の出現前にムートを出し、2体目の資金と再生産を確認。','真レ-237-1':'島を2体出し、2体目のムートで敵城を攻撃。そこからスニャイパーを使う。','他-96-0':'前衛の連打を抑えてノーヴァの資金を確保。城への初撃後の反撃に備える。'};
- let paras=jp?[tr('','攻略メモ'),jaTips[mk]||jspecial[k]||(o.pre?'前半と後半の成績を分けて確認する。後半だけの勝利では更新できない。':'生産時刻と最初の城攻撃を比較し、増援の直前に資金を残す。')]:D.notes[mk]||tips[k];
+ let paras=en?['Deployment notes',o.pre?'Check both stages with the same lineup. Single-stage wins do not count.':'Compare the first deployment and first base contact. Save enough cash to counter the reinforcements.']:jp?[tr('','攻略メモ'),jaTips[mk]||jspecial[k]||(o.pre?'前半と後半の成績を分けて確認する。後半だけの勝利では更新できない。':'生産時刻と最初の城攻撃を比較し、増援の直前に資金を残す。')]:D.notes[mk]||tips[k];
  if(qual(c)===0)return `<div class="notice">${tr('현재 고정 시험은 0승입니다. 탐색 당시에 이긴 조건과 첫 생산 시각은 시나리오에서 볼 수 있습니다.','固定試験は0勝です。探索で勝った条件はシナリオで確認できます。')}</div>`;
  if(qual(c)===1)return `<div class="notice">${tr('앞뒤 연속 성공은 0회입니다. 아래 시간표는 뒷판만 이긴 경우입니다.','連勝は0回です。下の手順は後半のみの勝利例です。')}</div>`;
  if(!paras)return '';
@@ -251,12 +255,12 @@ function percentBox(o){
  ${o.pre?`<div class="block mt">${tr('앞판','前半')} ${stat(o.f,o.n)}　${tr('뒷판','後半')} ${stat(o.b,o.n)}<p class="sub">${tr('같은 순번에서 두 판을 모두 이긴 쌍만 집계합니다. EX 추첨과 이월은 제외합니다.','同じ試行番号で両方に勝った組のみ。EX出現の抽選や持越しは対象外です。')}</p></div>`:''}`)
 }
 function waves(t){
- const m=D.M[t[0]];
- if(!m)return '';
- return fold(tr('적 출현과 성 체력 조건','敵の出現・城の条件'),`<p class="sub">${tr('적 성','敵城')} ${fmt(m[2])} · ${tr('맵 길이','長さ')} ${fmt(m[1])} · ${tr('적 동시 상한','出現上限')} ${m[3]}</p>`+table([tr('적','敵'),tr('등장 조건','出現条件'),tr('수','数'),'HP',tr('사거리','射程')],m[4].map(([i,f,count,h,boss,hp,range,mi,ma,kills])=>[enemy(i)+(boss?' ◆':''),(h<100?`${h}%`+(f?' + '+sec(f):''):sec(f))+(kills?` · ${kills} KO`:''),count||'∞',fmt(hp),range]))+`<p class="sub mt">${tr('◆ 등장 충격 · 시간은 최초 가능 시각입니다. 동시 출현 제한이나 앞선 적의 처치로 밀릴 수 있습니다.','◆ 出現時の衝撃。出現制限や撃破数により遅れる場合があります。')}</p>`)
+ const k=t[0],front=D.year.front[k];
+ const title=tr('출격 제한과 적 출현표','出撃制限と敵出現表','Restrictions & spawns');
+ return front?spawnSheet(front,tr('앞판','前半')+' · '+title)+spawnSheet(k,tr('뒷판','後半')+' · '+title):spawnSheet(k,title)
 }
 function original(t){
- return box(tr('현재 시트 기록','現在の記録'),`<div class="stack"><div class="row"><b>${esc(t[7])}</b><span class="sub">${esc(t[8])} · ${t[6]}${tr('덱','枠')}</span></div>${items(t[10],t[9])}<div class="flex wrapline">${link(t[13],tr('기존 공략','元の攻略'))}${link(t[12],tr('원시트','シート'))}${link(t[14],tr('스테이지 DB','ステージDB'))}</div><small ${t.changed?'hidden':''}>${tr('기존 덱 자동 생산 대조','元の編成の自動生産')} ${esc(t[23])}${D.ctrl[t[0]]!=null?' · '+tr('추가 대조 ','追加 ')+D.ctrl[t[0]]+'/1,500':''}</small></div>`)
+ return box(tr('현재 시트 기록','現在の記録'),`<div class="stack"><div class="row"><b>${esc(t[7])}</b><span class="sub">${esc(t[8])} · ${t[6]}${tr('덱','枠')}</span></div>${items(t[10],t[9])}<div class="flex wrapline">${link(t[13],tr('기존 공략','元の攻略'))}${link(t[12],tr('원시트','シート'))}${link(t[14],tr('스테이지 DB','ステージDB'))}</div><small ${t.changed?'hidden':''}>${tr('기존 덱 자동 생산 대조','元の編成の自動生産')} ${esc(en?english(t[23]):jp&&t[23]==='원편성 식별 보류'?'元編成は未特定':t[23])}${D.ctrl[t[0]]!=null?' · '+tr('추가 대조 ','追加 ')+D.ctrl[t[0]]+'/1,500':''}</small></div>`)
 }
 function tests(t,c){
  let o=c.r[0],key=[c.k,...o.p].join(' '),v=D.exp[key]||{},rows=v['04'],out='';
@@ -265,7 +269,7 @@ function tests(t,c){
   out+=box(tr('첫 출격 타이밍 비교','生産開始の比較'),`<div class="sub">${tr('막대를 누르거나 슬라이더로 1프레임씩 조절하세요.','棒グラフかスライダーを1Fずつ動かせます。')}</div><div class="bars">${rows.map(([,f,sec,w,n],i)=>`<i data-clock="${i}" title="${f}F · ${pc(w,n)}" class="${i===ix?'on':''}" style="cursor:pointer;height:${Math.max(2,100*w/n)}%"></i>`).join('')}</div><input class="slide" id="frame" type="range" min="0" max="${rows.length-1}" value="${ix}" aria-label="F"><div id="frameLabel"></div>`)
  }
  const jpGear={'그대로':'基準','스냥이퍼 끔':'スニャイパーなし','스냥이퍼 켬':'スニャイパーあり','토대 효과 제거':'土台なし','포 발사 생략':'砲撃なし','폭파 비교군':'爆波の基準','성만 쳤을 때 폭파 없음':'城のみで爆波なし','폭파 1F 전':'爆波 1F前','폭파 1F 후':'爆波 1F後'};
- if(v['05'])out+=box(tr('장비와 폭파 판정 비교','装備・爆波判定の比較'),table([tr('변경','変更'),tr('승률','勝率'),tr('승리 / 시행','勝利 / 試行')],v['05'].map(([s,w,n])=>[jp?jpGear[s]||s:s,pc(w,n),frac(w,n)])));
+ if(v['05'])out+=box(tr('장비와 폭파 판정 비교','装備・爆波判定の比較'),table([tr('변경','変更'),tr('승률','勝率'),tr('승리 / 시행','勝利 / 試行')],v['05'].map(([s,w,n])=>[en?english(s):jp?jpGear[s]||s:s,pc(w,n),frac(w,n)])));
  if(v['03'])out+=fold(tr('입력과 적 행동 변화','入力・敵の挙動'),table([tr('조건','条件'),tr('승률','勝率'),tr('승리 / 시행','勝利 / 試行')],v['03'].map(([i,s,w,n])=>[cond(i),pc(w,n),frac(w,n)])));
  if(o.mid){let [a,b]=o.mid;
  out+=box(tr('승리판과 미승판의 중앙값','勝敗別の中央値'),table([tr('관측값','指標'),tr('승리','勝利'),tr('미승','未勝利')],[tr('첫 생산','初生産'),tr('적 성 첫 직격','初回の城攻撃'),tr('종료','終了'),tr('종료 시 아군 성','終了時の自城'),tr('처치','撃破'),tr('생산','生産'),tr('적 성 직격 수','城攻撃回数')].map((s,i)=>[s,...[a,b].map(arr=>arr[i]<0?'—':i<3?sec(arr[i]):fmt(arr[i]))]))+`<p class="sub mt">${tr('관측된 판만 비교합니다. 연속판은 뒷판 기준입니다.','観測された試行の比較。連戦は後半の値。')}</p>`)}
@@ -278,22 +282,24 @@ function frameLabel(i){
 }
 
 
-function cond(i){let jpCodes={71:'基準操作',72:'初回±6F・小遅延',73:'初回±15F・遅延',74:'出現間隔最短',75:'出現間隔最長側',76:'移動順を反転',77:'味方−2%・敵＋1%',78:'生産遅延6〜11F',83:'自城196,000',84:'スニャイパー315F',85:'スニャイパー355F',89:'潜伏準備55F',90:'潜伏準備18F',91:'波動開始7F',92:'波動開始3F',93:'登録順の移動',94:'KB +1F',95:'4秒ごとに0.5秒停止',96:'城だけの攻撃で爆波なし',97:'爆波1F前',98:'爆波1F後',99:'爆波対照'};return (jp?jpCodes[i]:D.conditions[i])||tr('이전 조건 ','過去の条件 ')+i}
+function cond(i){let jpCodes={71:'基準操作',72:'初回±6F・小遅延',73:'初回±15F・遅延',74:'出現間隔最短',75:'出現間隔最長側',76:'移動順を反転',77:'味方−2%・敵＋1%',78:'生産遅延6〜11F',83:'自城196,000',84:'スニャイパー315F',85:'スニャイパー355F',89:'潜伏準備55F',90:'潜伏準備18F',91:'波動開始7F',92:'波動開始3F',93:'登録順の移動',94:'KB +1F',95:'4秒ごとに0.5秒停止',96:'城だけの攻撃で爆波なし',97:'爆波1F前',98:'爆波1F後',99:'爆波対照'};return (en?conditionEN[i]:jp?jpCodes[i]:D.conditions[i])||tr('이전 조건 ','過去の条件 ')+i}
 const friendly={always:['상시','常設'],live:['진행 중','開催中'],map:['지도 필요','地図が必要'],locked:['버전·왕관 미개방','バージョン・冠未解放'],closed:['일정 미확인','開催未確認'],special:['계정별 습격','個別の襲来']};
-function timing(t){return `<div class="tags">${['kr','ja'].map(k=>{const z=av[k][t[0]];return tag((k==='kr'?'KR':'JP')+' · '+friendly[z.type][+jp]+(z.end?' ~ '+endLabel(z):'')+(z.ex?' EX':''),z.ok?'g':'')}).join('')}</div>`}
+function timing(t){return `<div class="tags">${['kr','ja'].map(k=>{const z=av[k][t[0]];return tag((k==='kr'?'KR':'JP')+' · '+(en?english(friendly[z.type][0]):friendly[z.type][+jp])+(z.end?' ~ '+endLabel(z):'')+(z.ex?' EX':''),z.ok?'g':'')}).join('')}</div>`}
 function fixed(t,c){
  let o=c.r[0], ex=frontNames[c.k],report=percentBox(o), combo=decks(t,o.p[0])+subDeck(t,o.p);
- let order=(o.pre?`<b>${tr('앞판','前半')} · ${ex[+jp]}</b><p>${names(o.pre[0])}</p>${rules(o.pre)}<hr style="border:0;border-top:1px solid var(--line)"><b>${tr('뒷판','後半')}</b>`:'')+unitStats(o.p)+rules(o.p);
+ let order=(o.pre?`<b>${tr('앞판','前半')} · ${ex?tr(...ex):map(t)}</b><p>${names(o.pre[0])}</p>${rules(o.pre)}<hr style="border:0;border-top:1px solid var(--line)"><b>${tr('뒷판','後半')}</b>`:'')+unitStats(o.p)+rules(o.p);
  let notes=o.p.length>5?'':shownGuide(t,c),trace=(c.tfx?fold(tr('앞판 승리 시간표','前半の勝利例'),timeline(o.fx,c.tfx)):'')+(c.tx?fold((o.pre?tr('뒷판 · ','後半 · '):'')+tr('승리한 한 판의 시간표','勝利例のタイムライン'),timeline(o.x,c.tx),o.w===1):'');
  const preview=o.gear?'':!o.w&&!c.one?priorResult(c):!o.w?box(tr('탐색 중 이긴 한 판','探索での勝利例'),scenario(c.one,true)+act('view',tr('승리 시나리오 전체 보기','全条件を見る'),'btn mt wide','runs')):'';
- return timing(t)+nextWindow(t)+combo+auditPanel(c)+cuesSummary(c)+report+notes+moments(c)+equipmentPanel(c)+duelPanel(c)+(D.study.tests[c.id]?.length?fold(tr('이전 모형의 조작 비교','旧モデルの操作比較'),controlStudy(c)):'')+preview+box(tr('출격 순서와 장비','生産順と装備'),order)+trace+waves(t)+act('copy',icon('copy')+tr('편성·조작 복사','編成と手順をコピー'),'btn wide')+'<div id="personal">'+resultLog(c)+'</div>'+original(t)
+ return timing(t)+nextWindow(t)+combo+yearPanel(c)+(o.pre?"":cuesSummary(c))+report+notes+(o.pre?'':moments(c))+equipmentPanel(c)+duelPanel(c)+(D.study.tests[c.id]?.length?fold(tr('이전 모형의 조작 비교','旧モデルの操作比較'),controlStudy(c)):'')+preview+box(tr('출격 순서와 장비','生産順と装備'),order)+trace+waves(t)+act('copy',icon('copy')+tr('편성·조작 복사','編成と手順をコピー'),'btn wide')+'<div id="personal">'+resultLog(c)+'</div>'+original(t)
 }
 function baseline(t){
- if(t.done)return timing(t)+nextWindow(t)+box(tr('목표 달성','達成済み'),'<p>'+tr('현재 원시트 기록이 제안한 덱 수 이하로 갱신되었습니다.','原表の記録が候補の枠数以下になりました。')+'</p>')+original(t);
- const s=D.S[t[0]];return timing(t)+nextWindow(t)+closePanel(t)+coverage(t[0])+(D.near[t[0]]?'<h3>'+tr('기존 고정 시험 편성','従来の固定試験')+'</h3>':'')+decks(t,t[28].join(','))+box(tr('이전 모형 고정 시험','旧モデル固定試験'),`<div class="row"><span>${tr('모의 승률','模擬勝率')}</span>${stat(t[15],120)}</div><p class="mt">${esc(t[26])}<br>${esc(t[27])}</p>`)+box(tr('시험 내역','試験内容'),table([tr('조건','条件'),tr('결과','結果')],[[tr('적 성 직격','敵城攻撃'),frac(t[16],120)],[tr('적 성 최저 HP','敵城最低HP'),frac(t[17],t[18])],[tr('시간 초과','時間切れ'),fmt(t[19])],[tr('전면 교체 시험','全員変更'),stat(t[22],t[21])],[tr('추가 탐색','追加探索'),stat(s[1],s[0])]])+`<p class="sub mt">${tr('고정 시험에서 승리가 없더라도 다른 조작까지 실패한다는 뜻은 아닙니다.','固定試験が0勝でも他の操作で勝てる可能性があります。')}</p>`)+waves(t)+original(t)
+ if(t.done)return timing(t)+nextWindow(t)+waves(t)+box(tr('목표 달성','達成済み'),'<p>'+tr('현재 원시트 기록이 제안한 덱 수 이하로 갱신되었습니다.','原表の記録が候補の枠数以下になりました。')+'</p>')+original(t);
+ if(D.year.front[t[0]])return timing(t)+nextWindow(t)+pairedStatus(t)+waves(t)+original(t);
+ const s=D.S[t[0]];return timing(t)+nextWindow(t)+closePanel(t)+coverage(t[0])+(D.near[t[0]]?'<h3>'+tr('기존 고정 시험 편성','従来の固定試験')+'</h3>':'')+decks(t,t[28].join(','))+box(tr('이전 모형 고정 시험','旧モデル固定試験'),`<div class="row"><span>${tr('모의 승률','模擬勝率')}</span>${stat(t[15],120)}</div><p class="mt">${esc(en?translateOld(t,26):t[26])}<br>${esc(en?translateOld(t,27):t[27])}</p>`)+box(tr('시험 내역','試験内容'),table([tr('조건','条件'),tr('결과','結果')],[[tr('적 성 직격','敵城攻撃'),frac(t[16],120)],[tr('적 성 최저 HP','敵城最低HP'),frac(t[17],t[18])],[tr('시간 초과','時間切れ'),fmt(t[19])],[tr('전면 교체 시험','全員変更'),stat(t[22],t[21])],[tr('추가 탐색','追加探索'),stat(s[1],s[0])]])+`<p class="sub mt">${tr('고정 시험에서 승리가 없더라도 다른 조작까지 실패한다는 뜻은 아닙니다.','固定試験が0勝でも他の操作で勝てる可能性があります。')}</p>`)+waves(t)+original(t)
 }
 function compare(t,c){
  let o=c.r[0],rows=grouped[c.k];
+ if(o.pre)return pairPanel(c)+percentBox(o)+compareRows(c);
  return compareRows(c)+box(tr('같은 편성의 조건별 재시험','同じ編成の再試験'),`<p class="sub mb">${tr('각 조건별로 따로 집계했습니다. 표시된 승률은 해당 시험 표본에만 해당합니다.','各条件を独立に表示。勝率はそれぞれの試験内の値です。')}</p>`+c.r.map((r,i)=>`<details class="block mt"><summary>${i===0?tr('대표','代表')+' · ':r.alt?tr('후방 제외 · ','後方なし · '):tr('이전 모형 · ','旧モデル · ')}${r.tag===4?tr('시각 변경','時刻変更')+' · ':r.tag===5?tr('연속','連戦')+' · ':''}${sec(r.p[2])}　${stat(r.w,r.n)}</summary>${r.pre?'<b>'+tr('앞판','前半')+' '+stat(r.f,r.n)+'</b>'+rules(r.pre)+'<b>'+tr('뒷판','後半')+' '+stat(r.b,r.n)+'</b>':''}${rules(r.p)}<div class="sub mt">${r.g.map((n,i)=>['0F','±6F','±15F'][i]+' '+pc(n,r.n/3)).join(' · ')}</div>${r.x?`<p class="sub">${r.pre&&!r.w?tr('뒷판','後半'):tr('승리 예시','勝利例')} · seed ${r.x[0]} · ${tr('첫 생산','初生産')} ${sec(r.x[4])} · ${tr('종료','終了')} ${sec(r.x[2])}</p>`:''}</details>`).join(''))+
  (o.pre?box(tr('이전 모형 · 연속 성공 사례','旧モデル · 連勝例'),D.pairs.filter(z=>z[1].split(' ')[0]===c.k).map(([p,q,f,b,w,n])=>`<details class="block mt"><summary>${names(q.split(' ')[1])} · ${stat(+w,+n)}</summary>${tr('앞판','前半')} ${stat(+f,+n)} · ${tr('뒷판','後半')} ${stat(+b,+n)}<p>${names(p.split(' ')[1])}</p>${rules(asPlan(p))}<p class="mt">${names(q.split(' ')[1])}</p>${rules(asPlan(q))}</details>`).join('')||'—'):'')+
  box(`${tr('같은 스테이지의 편성','編成一覧')} · ${rows.length}`,`<div class="boxlist">${rows.map(u=>{let a=u.r[0];return act('deck',`<div class="row">${statusTag(u)}<span>${stat(a.w,a.n)}</span></div><div class="mt">${items(ids(a.p[0]))}</div><div class="sub mt">${qual(u)===1?tr('뒷판 ','後半 ')+stat(a.b,a.n):''} ${tr('탐색','探索')} ${stat(...u.scans)}</div>`,'deckbtn '+(c.id===u.id?'on':''),u.id)}).join('')}</div>`)
@@ -301,13 +307,13 @@ function compare(t,c){
 function asPlan(p){let a=p.split(' ');return [a[1],...a.slice(2).map(Number)]}
 function scenario(row,open=false){
  let [s,m,t,o,e,w,n,src,code,seed,end,hit,first,kills,count,hp,by,source]=row;
- let label=src===8?tr('후방 제외 · 탐색','後方なし・探索'):src===9?tr('후방 제외 · 재시험','後方なし・再試験'):src===7?tr('수정 모형','修正後'):src===5?tr('12월 29일 탐색','12月29日探索'):src===6?tr('12월 29일 고정 시험','12月29日固定試験'):[tr('이전 탐색','探索'),tr('구형 모형','旧モデル'),tr('신규 탐색','追加探索'),source,tr('시각 비교','時刻比較')][src];
+ let label=src===10?tr('1월 고정 시험','1月の固定試験','Jan fixed trials'):src===11?tr('탐색만 성공','探索のみ'):src===8?tr('후방 제외 · 탐색','後方なし・探索'):src===9?tr('후방 제외 · 재시험','後方なし・再試験'):src===7?tr('12월 모형','12月版','December model'):src===5?tr('12월 29일 탐색','12月29日探索'):src===6?tr('12월 29일 고정 시험','12月29日固定試験'):[tr('이전 탐색','探索'),tr('구형 모형','旧モデル'),tr('신규 탐색','追加探索'),source,tr('시각 비교','時刻比較')][src];
  return `<details class="deckbtn" ${open?'open':''}><summary><div class="row"><b>${sec(t)} · ${esc(cond(code))}</b><span>${pc(w,n)}</span></div><div class="row smallline mt"><span>${esc(label||'—')} · ${w===1?tr('1승','1勝')+' · ':''}seed ${seed}</span><span class="digit">${frac(w,n)}</span></div></summary><div class="mt"><b>${names(s)}</b>${rules([s,m,t,o,e].concat(src>=5?row.slice(17):[]))}<div class="block mt">${tr('승리 예시','勝利例')} · ${tr('첫 생산','初生産')} ${sec(first)} → ${tr('성 직격','城攻撃')} ${sec(hit)} → ${tr('승리','勝利')} ${sec(end)}<br>${tr('처치','撃破')} ${kills} · ${tr('생산','生産')} ${count} (${esc(by)}) · ${tr('아군 성','自城')} ${fmt(hp)}</div><small>${tr('조작','操作')} ${m} · ${tr('조건','条件')} ${code}</small></div></details>`
 }
 let loads={};
 function fetchPart(n){
  if(D.parts[n])return Promise.resolve();
- if(loads[n])return loads[n];return loads[n]=new Promise((ok,fail)=>{const s=document.createElement('script');s.src=`data/run${n}.js?v=20261230a`;s.onload=()=>D.parts[n]?ok():fail();s.onerror=()=>{delete loads[n];fail()};document.head.appendChild(s)})
+ if(loads[n])return loads[n];return loads[n]=new Promise((ok,fail)=>{const s=document.createElement('script');s.src=`data/run${n}.js?v=20270101c`;s.onload=()=>D.parts[n]?ok():fail();s.onerror=()=>{delete loads[n];fail()};document.head.appendChild(s)})
 }
 async function archive(c){
  try{
@@ -316,17 +322,18 @@ async function archive(c){
    const chunks=c.files.map(i=>D.parts[i][c.id]);cache[c.id]=[chunks.flatMap(a=>a[0]),chunks.flatMap(a=>a[1])];
   }
   if(active!==c||view!=='runs'||!$('archive'))return;
-  let tabs=[...(c.r[0].w?[["kit",tr('수정 모형','修正後')]]:[]),...(D.alt.results[c.id]?.size?[["alt",tr('후방 제외','後方なし')]]:[]),['all',tr('전체','すべて')],['one',tr('단 1승','1勝のみ')],['new',tr('신규','追加')],['legacy',tr('구형 모형','旧モデル')]];
+  let tabs=[...(c.r[0].w||D.year.examples[c.id]?[["kit",tr('수정 모형','修正後')]]:[]),...(D.alt.results[c.id]?.size?[["alt",tr('후방 제외','後方なし')]]:[]),['all',tr('전체','すべて')],['one',tr('단 1승','1勝のみ')],['new',tr('신규','追加')],['legacy',tr('구형 모형','旧モデル')]];
   if(D.focus[c.id])tabs.push(['grid',tr('시각 비교','時刻比較')]);if(c.old)tabs.push(['prior',tr('이전 HTML','旧HTML')]);
   $('archive').innerHTML=seg('vmode',tabs,vmode)+`<div class="sgrid mt">${select('vsort',tr('조건 정렬','並べ替え'),[['wins',tr('승수순','勝利数')],['rare',tr('낮은 승률순','低勝率')],['n',tr('시행 수순','試行数')],['t',tr('시작 시각순','開始順')],['rate',tr('높은 승률순','高勝率')]],vsort)}<div class="search" style="height:40px"><input id="vquery" type="search" inputmode="numeric" placeholder="${tr('프레임·시드','フレーム・seed')}" value="${esc(vquery)}"></div></div><div id="vrows"></div>`;variantRows()
  }catch{if($('archive'))$('archive').innerHTML=act('view',tr('연결 확인 후 다시 불러오기','再読み込み'),'btn','runs')}
 }
 function variantRows(){
- const c=active;let rows=cache[c.id][vmode==='prior'?1:0].filter(a=>(vmode==='alt'?a[7]>=8:vmode==='kit'?a[7]===7:vmode==='one'?a[5]===1:vmode==='legacy'?a[7]===1:vmode==='new'?[2,5,6,7].includes(a[7]):vmode==='grid'?a[7]===4:true)&&(!vquery||[a[2],a[9],a[12]].some(n=>String(n).includes(vquery))));
+ const c=active;let rows=cache[c.id][vmode==='prior'?1:0].filter(a=>(vmode==='alt'?[8,9].includes(a[7]):vmode==='kit'?[10,11].includes(a[7]):vmode==='one'?a[5]===1:vmode==='legacy'?a[7]===1:vmode==='new'?[2,5,6,7,10,11].includes(a[7]):vmode==='grid'?a[7]===4:true)&&(!vquery||[a[2],a[9],a[12]].some(n=>String(n).includes(vquery))));
  rows.sort((a,b)=>vsort==='wins'?b[5]-a[5]||b[6]-a[6]:vsort==='rare'?a[5]/a[6]-b[5]/b[6]:vsort==='n'?b[6]-a[6]:vsort==='rate'?b[5]/b[6]-a[5]/a[6]:a[2]-b[2]);
  $('vrows').innerHTML=`<div class="sub mt mb">${fmt(rows.length)}${tr('개 조건 · 눌러서 조작과 승리 예시 보기','条件 · タップで操作と勝利例')}</div><div class="boxlist">${rows.slice(0,vlimit).map(a=>scenario(a)).join('')}${rows.length>vlimit?act('vmore',tr('더 보기','もっと見る')+' '+icon('down'),'btn wide'):''}</div>`
 }
 function archivePanel(c){
+ if(c.r[0].pre)return pairPanel(c)+pairedStatus(R[c.k]);
  if(!c.nv)return priorResult(c);
  return '<p class="caution">'+tr('수정 모형과 후방 제외 실험을 구분했습니다. 그 밖의 승리는 이전 모형의 기록입니다.','修正後・後方なし試験の表示がない勝利は旧試験です。')+'</p>'+coverage(c.k)+box(tr('승리가 한 번이라도 있었던 조건','1勝以上の条件'),`<div class="smallline">${fmt(c.nv)}${tr('개 조건 중 1승만 기록한 조건','条件のうち1勝のみ')} ${fmt(c.rare)}</div><p class="note mt">${tr('시행 수에는 해당 조건의 패배도 포함됩니다. 탐색과 재시험은 별도 집계하며, 1/1은 한 판만 시험한 결과입니다.','分母には同じ条件の失敗を含みます。再試験とは別集計です。1/1は1試行です。')}</p>${c.r[0].pre?`<div class="notice mt">${tr('여기서는 뒷판 한 판만 집계합니다. 연속 성공은 편성 비교에서 확인하세요.','ここは後半のみです。連勝は編成比較で確認できます。')}</div>`:''}<div class="mt">${table([tr('같은 덱 전체 탐색','同編成の全探索'),tr('승률','勝率'),tr('승리 / 시행','勝利 / 試行')],Object.entries(c.st).map(([i,[w,n]])=>[[tr('이전','過去'),tr('구형 모형','旧モデル'),tr('신규','追加')][+i],pc(w,n),frac(w,n)]))}</div>`)+`<div class="dialogbox" id="archive">${tr('불러오는 중…','読み込み中…')}</div>`
 }
@@ -345,7 +352,7 @@ function detail(id,tab='guide',choice=0,play=false){
  let body=view==='atlas'?atlasPanel(t,c):!c?baseline(t):view==='guide'?fixed(t,c):view==='replay'?practicePanel(c,choice):view==='tests'?percentBox(c.r[0])+equipmentPanel(c)+(D.focus[c.id]?fold(tr('이전 모형의 타이밍','旧モデルのタイミング'),stratGrid(c)):'')+stressBox(c)+tests(t,c):view==='compare'?compare(t,c):archivePanel(c);
  shell(stage(t)+' '+crown(t),body,cat(t)+' · '+map(t),tabs,star(id));
  if(view==='tests'&&$('frame'))frameLabel(+$('frame').value);
- if(view==='runs'&&c.nv)archive(c);if(view==='replay'){paintClock();openBattle(replay,play)}
+ if(view==='runs'&&c.nv&&!c.r[0].pre)archive(c);if(view==='replay'){paintClock();openBattle(replay,play)}
 }
 function syncPanel(){
  let s=['kr','ja'].map(l=>{let [kind,tm]=timeStatus[l],v=String(ds[l].ver);
@@ -355,7 +362,7 @@ function syncPanel(){
 function info(){
  view='info';
  const m=D.metrics;
- shell(tr('검증 기준과 출처','検証条件・出典'),kitInfo()+modelInfo()+box(tr('기캐플 기록 781건','無課金の記録781件'),`<p>${tr('콜라보를 제외하고 공략 링크가 있는 2덱 이상 기록을 비교합니다. 분석 대상은 12월 21일 시트에서 골랐고 목표 달성 여부와 현재 덱은 접속 때 다시 확인합니다. 이 페이지는 개인 모의전 자료입니다. 실기 인증이나 시트 갱신을 뜻하지 않습니다.','コラボを除き、攻略リンクのある2枠以上の記録を比較。12月21日版で対象を選び、達成状況と現編成を接続時に再確認します。実機記録ではありません。')}</p><p>${tr('추가 탐색','追加探索')} ${fmt(m.scan+D.study.scans[0])} · ${tr('고정 재시험','再試験')} ${fmt(m.tested)} · ${tr('별도 앞판','前半別集計')} ${fmt(m.front)} · ${tr('승리 조건','勝利条件')} ${fmt(m.archive)}</p>`,'prose')+
+ shell(tr('검증 기준과 출처','検証条件・出典'),yearInfo()+kitInfo()+modelInfo()+box(tr('기캐플 기록 781건','無課金の記録781件'),`<p>${tr('콜라보를 제외하고 공략 링크가 있는 2덱 이상 기록을 비교합니다. 분석 대상은 12월 21일 시트에서 골랐고 목표 달성 여부와 현재 덱은 접속 때 다시 확인합니다. 이 페이지는 개인 모의전 자료입니다. 실기 인증이나 시트 갱신을 뜻하지 않습니다.','コラボを除き、攻略リンクのある2枠以上の記録を比較。12月21日版で対象を選び、達成状況と現編成を接続時に再確認します。実機記録ではありません。')}</p><p>${tr('추가 탐색','追加探索')} ${fmt(m.scan+D.study.scans[0])} · ${tr('고정 재시험','再試験')} ${fmt(m.tested)} · ${tr('별도 앞판','前半別集計')} ${fmt(m.front)} · ${tr('승리 조건','勝利条件')} ${fmt(m.archive)}</p>`,'prose')+
  box(tr('이전 판의 탐색 방식','以前の探索方法'),`<p>${tr('연속판 4건을 분리하고 777건에서 속성별 화력, 비용 대비 체력, 방해 능력, 초동 속도, 재생산을 각각 평가했습니다. 이 점수는 시험 순서만 결정하며 승률에 더하지 않습니다.','連戦4件を分け、777件で属性別火力・耐久効率・妨害・初動・再生産を評価。順位は探索にのみ使用し、勝率に加算しません。')}</p><p>${tr('스테이지별 중복 제거 편성','ステージ別の異なる編成')} ${fmt(m.distinct)} · ${tr('별도 앞판 탐색','前半の追加探索')} ${fmt(m.frontSearch)} · ${tr('시각 비교','時刻比較')} ${fmt(m.grid)}</p><p>${tr('미승 단서는 이번 탐색에서 적 성 체력을 55% 이하로 줄였지만 승리 이력이 없는 스테이지입니다. 시각 비교와 재시험은 별도 표본입니다.','惜敗は敵城の残りHPが55%以下で勝利未確認のステージ。時刻比較と再試験は別の集計です。')}</p>`,'prose')+
  box(tr('모의 승률 읽는 법','模擬勝率の読み方'),`<p>${tr('각 편성의 대표 조작을 고정하고 기준, 첫 입력 ±6F, ±15F를 같은 횟수씩 시험했습니다. 입력 오차 조건에서는 재생산과 다음 입력도 지연됩니다. 연속판은 앞뒤 모두 이긴 횟수만 셉니다.','基準・初回±6F・±15Fを同じ回数ずつ試験。誤差条件では再生産と次の操作にも遅れが入ります。連戦は両方に勝った回数です。')}</p><p>${tr('승률은 이 모형에서의 승리 수 ÷ 시험 수입니다. 서로 다른 설정과 탐색 표본을 합쳐 대표 승률을 만들지 않습니다. 대표 편성은 장기 재시험과 기존 지정안을 우선하며 추가 후보는 시험 결과로 선택했으므로 실제보다 높게 보일 수 있습니다.','勝率はモデル内の勝利数÷試行数。異なる条件は合算せず、長期試験と指定案を優先。探索で選んだ案は過大評価の可能性があります。')}</p><p>${tr('탐색은 편성·조작·시각·장비·난수·조건이 같은 중복 결과를 제거했습니다. 구형 모형에서 동일 입력의 승패가 갈린 120건은 양쪽 결과를 보존했습니다. 이전 HTML 보기는 원래 분류를 유지해 별도로 표시합니다.','探索は同じ入力と乱数の重複を削除。旧モデルで勝敗が分かれた120件は両結果を保存。旧HTMLの集計は別枠です。')}</p>`,'prose')+
  box(tr('가정과 한계','仮定と限界'),`<p>${tr('초당 30F, 도령, 초당 250.5원, 지갑 16,500원, 아군 성 236,000을 기준으로 합니다. 고정 재시험은 1,000초에서 종료하며 시간 초과도 분모에 포함합니다. 스냥이퍼 주기, 폭파, 성 판정, 출격 제한, 히트백, 파동·좀비·보호막과 장비는 근사치입니다.','30F/秒、ネコボン、毎秒250.5円、財布16,500円、自城236,000を想定。再試験は1,000秒で打ち切り。スニャイパー、爆波、城、制限、KB、波動、ゾンビなどは近似です。')}</p><p>${tr('기존 덱의 단순 자동 생산 대조는 780건 중 155건에서만 이겼습니다. 승률이 낮거나 0이어도 수동 플레이 가능성을 배제할 수 없습니다.','元の編成の自動生産は780件中155件で勝利。0勝でも手動での可能性は残ります。')}</p>`,'prose')+
@@ -390,7 +397,7 @@ function topPage(p,clear=false){
 }
 async function copyPlan(){
  if(!active)return;let c=active,t=R[c.k],a=c.r[0];
- let plain=[stage(t)+stageNumber(t),map(t),tr('기존','元')+' · '+(jp?t[10].map((u,i)=>u===-1?t[9][i]:unit(u)):t[9]).join(' / '),tr('목표','候補')+' · '+names(a.p[0]),tr('모의 승률','模擬勝率')+' '+pc(a.w,a.n)+' ('+frac(a.w,a.n)+')',...(a.pre?[tr('앞판','前半')+' '+names(a.pre[0]),...setup(a.pre).map(v=>v.join(' · ')),tr('뒷판','後半')]:[]),...setup(a.p).map(v=>v.join(' · ')),t[13]].join('\n');
+ let plain=[stage(t)+stageNumber(t),map(t),tr('기존','元')+' · '+(jp||en?t[10].map((u,i)=>u===-1?t[9][i]:unit(u)):t[9]).join(' / '),tr('목표','候補')+' · '+names(a.p[0]),tr('모의 승률','模擬勝率')+' '+pc(a.w,a.n)+' ('+frac(a.w,a.n)+')',...(a.pre?[tr('앞판','前半')+' '+names(a.pre[0]),...setup(a.pre).map(v=>v.join(' · ')),tr('뒷판','後半')]:[]),...setup(a.p).map(v=>v.join(' · ')),t[13]].join('\n');
  let unescape=document.createElement('textarea');unescape.innerHTML=plain;plain=unescape.value;try{await navigator.clipboard.writeText(plain);toast(tr('복사했습니다','コピーしました'))}catch{shell(tr('편성·조작 복사','編成・手順をコピー'),`<textarea rows="14" readonly id="copyText">${esc(plain)}</textarea>`);$('copyText').select()}
 }
 document.addEventListener('click',e=>{
@@ -406,6 +413,9 @@ document.addEventListener('click',e=>{
  case 'otherTwin':toggleTwin(replay,true);break;
  case 'twoViews':toggleTwin(replay);break;
  case 'altPlay':{const c=D.C[v];watch(c,replayChoices(c).findIndex(e=>e.o.alt));break}
+ case 'round':detail(active.id,'replay',+v,false);break;
+ case 'measured':measuredPanel();break;
+ case 'contact':seekEvent(+v);break;
  case 'choice':watch(active,+v);break;
  case 'suggest':changeAtlas('fighter',v);break;
  case 'moment':watch(active);seekTo(Math.max(0,+v-30));break;
@@ -418,7 +428,7 @@ document.addEventListener('click',e=>{
  case 'home':topPage('candidates',true);break;
  case 'page':topPage(v);break;
  case 'theme':{let h=document.documentElement.dataset;h.theme=h.theme==='dark'?'light':'dark';try{localStorage.setItem('ngc.theme',h.theme)}catch{}document.querySelector('meta[name="theme-color"]').content=h.theme==='dark'?'#0a0c10':'#f5f6f8';nav();break}
- case 'lang':jp=v==='ja';save('jp',jp);refresh();break;
+ case 'lang':locale=v;jp=v==='ja';en=v==='en';save('locale',v);save('jp',jp);refresh();break;
  case 'reg':state.reg=v;tools();render();window.scrollTo(0,0);break;
  case 'filter':filterModal();break;
  case 'clear':reset();break;

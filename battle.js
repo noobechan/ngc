@@ -5,25 +5,25 @@ const NGCField=(()=>{
  function after(a,t){let l=0,h=a.length;while(l<h){const m=l+h>>1;if(a[m][0]<=t)l=m+1;else h=m}return l}
  function at(a,t){return a[Math.max(0,after(a,t)-1)]}
  function point(a,t){const i=after(a,t),q=a[i-1]||a[0],r=a[i];return (r&&r!==q?q[1]+(r[1]-q[1])*(t-q[0])/(r[0]-q[0]):q[1])/4}
- function prepare([length,hp,end,actors,fx,bank,passes,us,them]){
+ function prepare([length,hp,end,actors,fx,bank,passes,us,them,fort=0]){
    const by={},army=actors.map(([key,id,dir,from,to,mx,pos,states])=>by[key]={key,id,dir,from,to,mx,pos,states,hits:[],swings:[]});
    for(let a of fx){if(a[1]==='hit')by[a[3]]?.hits.push(a);if(a[1]==='swing')by[a[2]]?.swings.push(a)}
-   const L=800,R=length-800,cam=[];let center=R;
+   const L=fort&&by[1]?point(by[1].pos,0):800,R=length-800,cam=[];let center=R;
    for(let t=0;t<=end+12;t+=12){
     let x=R,y=L;for(const q of army)if(q.id!==3599&&q.from<=t&&q.to>=t){
       let v=point(q.pos,t);if(q.dir===1)y=Math.max(y,v);else x=Math.min(x,v)
     }
     center=center*.54+.46*(x===R?y===L?(x+y)/2:y:Math.min(x,(x+y)/2+130));cam.push([t,center*4])
    }
-   return {L,R,hp,end,bank,fx,army,by,us,them,cam,passes}
+   return {L,R,fort,hp,end,bank,fx,army,by,us,them,cam,passes}
  }
  function render(g,d,time,opt={}){
   const {jp=false,name=(i)=>String(i),role=()=>[1,200],focus=false,labels=true,ranges=true,select=0,cue=''}=opt;
-  const tr=(x,y)=>jp?y:x,num=x=>Math.max(0,Math.round(x)).toLocaleString('en-US');
+  const tr=(x,y)=>opt.en?english(x):jp?y:x,num=x=>Math.max(0,Math.round(x)).toLocaleString('en-US');
   const f=clamp(Math.floor(time),0,d.end),w=1024,h=576,red='#ff9078',mint='#6cf1db',ink='#101d32',white='#fff',gold='#ffd689';
   const span=focus?Math.min(1140,d.R-d.L):d.R-d.L,start=clamp(point(d.cam,f)-span/2,d.L,d.R-span),scale=852/Math.max(1,span),X=x=>86+(x-start)*scale;
   const bank=f?at(d.bank,f):[0,0,236000,d.hp],fx=d.fx.slice(after(d.fx,f-24),after(d.fx,f));
-  const list=d.army.filter(q=>q.from<=f&&q.to>=f).map(q=>{
+  const list=d.army.filter(q=>!(d.fort&&q.key===1)&&q.from<=f&&q.to>=f).map(q=>{
    const p=point(q.pos,f),[t,hp,fl,wind]=at(q.states,f),[type,reach,pre]=role(q.id,q.dir);
    return {q,p,x:X(p),y:397+(q.key%5-2)*7,c:q.dir===1?red:mint,hp,fl,wind,t,type,reach,pre}
   }).sort((a,b)=>a.y-b.y);
@@ -46,6 +46,12 @@ const NGCField=(()=>{
   for(let i=-12;i<=12;i++)line(512+i*62,370,512+i*139,516,'#d9e7ff25',1.6);
   function tower(x,c,side,life,mx){
    if(x< -80||x>1104)return;
+   if(side===1&&d.fort){
+    g.save();g.translate(x,402);for(let a=0;a<3;a++){
+     const m=a-1;box(m*33-15,-137+Math.abs(m)*34,29,138,ink,5);box(m*33-9,-127+Math.abs(m)*34,18,111,'#643949',4);
+     poly([m*33-19,-122+Math.abs(m)*34,m*39,-181+Math.abs(m)*34,m*33+19,-122+Math.abs(m)*34],c);
+    }dot(0,-62,26,ink);dot(0,-62,19,c,4);dot(0,-62,10+2*sin(f/8),c);g.restore();return
+   }
    g.save();g.translate(x,404+(life<=0?35:0));g.scale(side,1);
    for(let a of [-37,37,0]){
     const top=a?-105:-148;
@@ -117,6 +123,15 @@ const NGCField=(()=>{
   let dmg=[0,0];
   for(const [t,op,i,j,k,b,l] of fx){
    const age=f-t;
+   if(op==='hit'&&age<10&&d.by[j]){
+    const px=X(point(d.by[j].pos,t)),c=d.by[j].dir===1?mint:red;
+    if(px>-35&&px<w+35){
+     g.save();g.globalAlpha=1-age*.085;
+     if(b===3||b===2)dot(px,345,19+age*5,b===3?'#ffb74f':'#85b9ff',3);
+     if(k>=1000||b)write('−'+num(k),clamp(px,60,w-60),316-age*4-(j%3)*17,17,c,'center',104,true);
+     g.restore()
+    }
+   }
    if(op==='hit'&&age<16)dmg[d.by[j]?.dir===1?0:1]+=k;
    if(op==='swing'&&age<6){let a=X(j),z=X(b),v=d.by[i]?.dir===1?red:mint;
     line(a,357,z,355+age*3,v+'aa',10-age);if(ranges)box(Math.min(X(k),z),419,Math.abs(X(k)-z),6,v+'a8',2)}
@@ -127,7 +142,7 @@ const NGCField=(()=>{
    if(op==='lock'&&age<15){let x=X(j);dot(x,358,30-age,gold,3);line(x-30,358,x+30,358,gold);line(x,330,x,386,gold);if(age>8)line(1000,120,x,358,gold,3)}
    if(op==='area'&&age<=3){const x=X(j),to=X(k),mid=(x+to)/2;box(x,233,to-x,177,grad(233,410,'#fffaee02','#ffcc6677'));if(i===2||i===3)poly([mid-39,158,mid+18,268,mid-16,268,mid+31,386,mid+12,252,mid+44,252],white)}
    if(op==='shock'&&age<20)dot(X(d.L),365,age*24+8,'#ffe2c666',6);
-   if(op==='castle'&&age<12)dot(X(d.L),342,age*5+8,gold,4)
+   if((op==='castle'||op==='fortress')&&age<12)dot(X(d.L),342,age*5+8,gold,4)
   }
   const placed=[];
   for(const m of marks.sort((x,y)=>y.hero-x.hero||x.q.dir-y.q.dir||y.q.mx-x.q.mx)){

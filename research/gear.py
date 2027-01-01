@@ -45,27 +45,37 @@ def first(p,id):
   if any(v[2:]):raise ValueError(id)
   q[3]=1000000+v[0]*1000+v[1]
  return [k]+q
-def testwork(jobs,n,each=22000):
+def testwork(jobs,n,each=22000,engine='gear'):
  assert n%3==0
+ fronts=read("front.json") if engine=="jan" else {}
  chunk=max(1,each//n)
  for pos in range(0,len(jobs),chunk):
   batch=jobs[pos:pos+chunk];q=[];join=[]
   for id,p,sd in batch:
-   front=first(p,id);k=id.split('|')[0]
+   front=first(p,id) if id in plans else None;k=id.split('|')[0]
+   if engine=='jan' and k in fronts:
+    if not front:front=[fronts[k]]+p
+    # Matching lineup, slot order, gear and sniper. Only the sequence of purchases may change.
+    front=[fronts[k],p[0],front[2],front[3]]+p[3:]
+    assert front[1]==p[0] and front[4:]==p[3:]
    for pl,off in [([k]+p,0),(front,50000)]:
     if pl:q.extend(line(pl,sd+off+i,71+i//(n//3))for i in range(n))
    join.append(front)
-  r=subprocess.run(['./gear','gear-study','30000'],input=''.join(q),capture_output=True,text=True,check=True)
+  r=subprocess.run(['./'+engine,engine+'-study','30000'],input=''.join(q),capture_output=True,text=True,check=True)
   out=iter(r.stdout.splitlines())
   for (id,p,sd),front in zip(batch,join):
    rows=[list(map(int,next(out).split()))for i in range(n)]
-   fs=[int(next(out)[0])for i in range(n)]if front else [1]*n
+   fv=[list(map(int,next(out).split()))for i in range(n)]if front else []
+   fs=[v[0]for v in fv]if front else [1]*n
+   if front and engine=='jan':
+    for r,f in zip(rows,fv):r[5]+=f[5]
    w=[row[0]*s for row,s in zip(rows,fs)]
    group=lambda v:[sum(v[i:i+n//3])for i in range(0,n,n//3)]
    z=dict(p=p,n=n,seed=sd,w=sum(w),g=group(w),touch=sum(v[2]>=0 for v in rows),mark=-1,gear=1)
    if front:
     b=[row[0]for row in rows];z.update(f=sum(fs),b=sum(b),bg=group(b),pre=front[1:],first=front[0])
    z['rearWins']=sum(rr[5]>0 and win for rr,win in zip(rows,w))
+   if front and engine=='jan':z['wins']=[j for j,both in enumerate(w)if both]
    if z['w']:z['ex']=next((j for j,rr in enumerate(rows)if w[j]and not rr[5]),w.index(1))
    yield z
   assert next(out,None)==None

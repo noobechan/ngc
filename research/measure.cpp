@@ -21,11 +21,11 @@ void read(){
   while(l--){Wave a;in>>a.id>>a.count>>a.start>>a.mi>>a.ma>>a.gate>>a.boss>>a.mul>>a.kill>>a.after>>a.am>>a.grp;r.w.push_back(a);}
   indexer[r.name]=st.size();st.push_back(r);if(!in)throw runtime_error("io");}
 }
-struct Spawn {int rem,at;};
+struct Spawn {int rem,at,losses=0;bool activated=false;};
 struct Actor{
  Spec*d;int serial,dir,mx,hp,atk[3],pending=0,wind=0,cool=0,kb=0,kblen=0,stun=0,slow=0,weak=0,weaken=100,curse=0,shove=0,evade=0,lethal=0,barrier=0,shield=0,revive=0,down=0,burrows=0,dig=0,bonus=0;
  float pos,knock;bool alive=1,del=0,walking=1,boss=0,base=0,glass=0,zk=0;int stage=0,warp=0,wtime=0;
- int diving=0,emerging=0;float remain=0;int ability=0,expire=0,tag=0,refund=0;bool target()const{return !del&&alive&&!kb&&!down&&!dig;}
+ int hitsLeft=-1;bool hasMoved=false;int diving=0,emerging=0;float remain=0;int ability=0,expire=0,tag=0,refund=0;bool target()const{return !del&&alive&&!kb&&!down&&!dig;}
 };
 struct Eff {
  Spec*d;float x;int dir,atk,age,kind,val,span,flg,src;
@@ -36,8 +36,13 @@ struct Results{
  int mHit=-1,ko=-1,mFirst=-1,mAlive=-1;bool win=0;int rear=0,frame=0,mine=0,base=0,first=-1,firstspawn=-1,firsthit=-1,kills=0,maxtaken=0,seen=0,casts=0,action[10]={},hard=0,shock=0,maxe=0,maxu=0,basehits=0,opener=-1;
 };
 unsigned long long det(unsigned x){return (x+1ULL)*2654435761ULL;}
+// Read once, before worker threads start. Earlier formats retain their archived timing.
+static bool revised=false;
 struct Sim {
  const Stage&r;const Plan&p;const int limit,stress;bool trace;int seed;unsigned state;bool noRear=false;
+ bool guarded=false;
+ void unitLoss(){for(size_t i=0;i<lines.size();i++)if(r.w[i].kill&&healthGate(r.w[i]))++lines[i].losses;}
+ int lastEnemyKB=-1,firstRise=-1,firstShock=0,lastShot=-1;float bullet=0;
  bool savedCastle=false; int nextBuy[10]={},baseStrike=-1,firstKill=-1; int maxhp=236000;int timed=0,firstgate=0,shotFrame=0;int frame=0,money=0,bhp=236000,ehp,serial=0,cnt[2]={},firstWait=0,lock=0,spawnlock=0,fire=300,hitshot=-1,hitid=-1;
  int cd[10]={},qty[10]={};float mybase,enemybase=800;int uidLo;
  vector<Spawn> lines;vector<Actor> act;vector<Eff>fx;
@@ -71,18 +76,18 @@ struct Sim {
  if(stress==73||stress==75||stress==78)firstWait=max(0,v.delay+rnd(31)-15);
  if(stress>=96)firstWait=v.delay;if(stress==83||stress==88)bhp=196000;
  maxhp=bhp;
- spawnlock=max(0,jitter(r.mi,r.ma)-1);
+ spawnlock=max(0,spawnGap()-1);
  if(p.aim>=0){
    noRear=p.decor>=8;
    driver=unsigned(seed)*747796405U+2891336453U;
    state=det(sd+137)&0xffffffffu;
-   firstWait=max(0,p.delay+wobble());spawnlock=max(0,jitter(r.mi,r.ma)-1);
+   firstWait=max(0,p.delay+wobble());spawnlock=max(0,(revised?jitter(r.mi,r.ma):spawnGap())-1);
    fire=max(300,p.aim+wobble());hold=max(0,p.hold+wobble());
    charge=p.decor>=0?gun(p.snip).frames:p.snip/16384%10000>=5000?1501:951;when=p.snip/16384%5000+wobble();
  }
  }
  #include "control.inc"
- void add(Spec&d,float x,int mag,int am,int boss=0,bool base=false){
+ void add(Spec&d,float x,long long mag,long long am,int boss=0,bool base=false){
  Actor a{};a.d=&d;a.dir=d.enemy?1:-1;a.pos=x;a.serial=++serial;a.boss=boss;a.base=base;auto*s=d.s;
  double hm=mag/10000.,dm=am/10000.;
  if(!d.enemy){hm=dm=1.;if(p.orb&&p.orb<1000000&&d.orb&&(r.g==13||r.g==0)){
@@ -97,7 +102,8 @@ struct Sim {
  }else if(stress==4){hm*=1.03;dm*=1.03;}else if(stress==28||stress==50||stress==77){hm*=1.01;dm*=1.01;}else if(stress==51){hm*=1.03;dm*=1.03;}
  a.hp=a.mx=max(1,int(s[0]*hm+1e-6));a.atk[0]=s[3]*dm+1e-6;a.atk[1]=s[59]*dm+1e-6;a.atk[2]=s[60]*dm+1e-6;
  a.barrier=d.ex[5];a.shield=int(d.ex[12]*hm);a.revive=d.ex[2];a.burrows=d.ex[0];
- a.glass=s[58]==2||s[55]==1;
+ a.glass=s[58]==2||(!revised&&s[55]==1);
+ if(revised&&s[55]>0)a.hitsLeft=s[55];
  if(d.enemy){
  if(d.ex[0]||d.ex[2])res.hard|=1;
  if(d.ex[6]||d.ex[14]||d.ex[18]||d.ex[12]||s[109])res.hard|=2;
@@ -115,17 +121,28 @@ struct Sim {
  if(p.decor>=0&&(!units[id].orb||(id!=p.ids[0]&&(p.ids.size()<2||id!=p.ids[1]))))return 0;
  return (p.ids[0]==id?p.orb/1000:p.orb)%1000;
  }
+ int spawnGap(){return revised?max(1,min(r.mi,r.ma)+rnd(abs(r.ma-r.mi)+1)):jitter(r.mi,r.ma);}
+ bool healthGate(const Wave&w)const{return 100LL*ehp<=1LL*startBase*w.gate;}
+ int startBase=0;
+ void guardState(){
+  bool hold=false;
+  for(int i=0;i<(int)lines.size();i++)if(r.w[i].boss>0&&lines[i].rem&&healthGate(r.w[i]))hold=true;
+  for(const auto &v:act)if(!v.del&&v.dir>0&&v.boss>0&&!v.base)hold=true;
+  if(hold!=guarded){guarded=hold;log("guard",int(hold));}
+ }
  bool spawn(){
- for(int i=0;i<(int)r.w.size();i++)if(lines[i].at==-1&&r.w[i].gate<100&&(long long)ehp*100<=(long long)r.hp*r.w[i].gate)lines[i].at=frame+2*r.w[i].start;
+ for(int i=0;i<(int)r.w.size();i++)if(lines[i].at==-1&&r.w[i].gate<100&&(long long)ehp*100<=(long long)(revised?startBase:r.hp)*r.w[i].gate)lines[i].at=frame+2*r.w[i].start;
  if(frame<spawnlock||cnt[1]>=r.cap)return false;
  for(int i=0;i<(int)r.w.size();i++){
-  auto&w=r.w[i];auto&b=lines[i];if(!b.rem||w.id==r.enemybase||w.kill>res.kills||b.at>frame)continue;
-  if((long long)ehp*100>(long long)r.hp*w.gate)continue;
+  auto&w=r.w[i];auto&b=lines[i];if(!b.rem||w.id==r.enemybase||w.kill>(revised?b.losses:res.kills)||b.at>frame)continue;
+  if((long long)ehp*100>(long long)(revised?startBase:r.hp)*w.gate)continue;
   if(b.at<0){b.at=frame+w.start*2;if(b.at>frame)continue;}
   if(!enemies[w.id].id)continue;
+  // On an enemy base the first health check consumes one tick before entering.
+  if(revised&&r.enemybase&&w.gate<100&&!b.activated&&!w.start){b.activated=true;continue;}
   float x=w.boss?(stress==3?865:stress==5?804:828.5):700;
-  add(enemies[w.id],x,w.mul*r.mul,w.am*r.mul,w.boss);
-  b.rem--;b.at=frame+max(1,jitter(2*w.mi,2*w.ma));spawnlock=frame+max(1,jitter(r.mi,r.ma));
+  add(enemies[w.id],x,1LL*w.mul*r.mul,1LL*w.am*r.mul,w.boss);
+  b.rem--;b.at=frame+max(1,jitter(2*w.mi,2*w.ma));spawnlock=frame+max(1,spawnGap());
   return w.boss!=0;
  }return false;
  }
@@ -148,6 +165,14 @@ struct Sim {
   if(p.mode>=300000){
     int op=p.mode/10000,t=p.mode%10000;
     // Reactive openings. Timers refer to visible events or a count.
+    if(revised&&op==87&&k==n-1&&(lastEnemyKB<0||frame<lastEnemyKB+t))continue;
+    if(revised&&op==88&&k==n-1&&(firstRise<0||frame<firstRise+t))continue;
+    if(revised&&op==89&&k<n-1&&qty[k]>=t&&qty[n-1]==0)continue;
+    if(revised&&op==90&&k==n-1&&(!firstShock||frame<firstShock+t))continue;
+    if(revised&&op==91&&k<n-1&&qty[k]&&frame<cd[k]+t)continue;
+    if(revised&&op==92&&k==n-1&&frame+ t < charge)continue;
+    if(revised&&op==93&&k==n-1&&(!sniperNum||lastShot<0||frame<lastShot+t))continue;
+    if(revised&&op==94&&k<n-1&&qty[k]>=t&&!firstgate)continue;
     if(op==63&&k==n-1&&(baseStrike<0||frame<baseStrike+t))continue;
     if(op==64&&k==n-1&&res.kills<t)continue;
     if(op==65&&k==0&&qty[k]>=t&&!firstgate)continue;
@@ -303,12 +328,15 @@ struct Sim {
  }
  }
  float basepos(const Actor&a)const{return a.dir>0?mybase:enemybase;}
+ bool canAttack(const Actor&a,const Actor&b)const{
+  return b.target()||(revised&&!b.del&&b.down>=14&&a.d->s[98]);
+ }
  bool close(const Actor&a)const{
  auto*s=a.d->s;float d=(basepos(a)-a.pos)*a.dir;
  if(d<=s[5]&&!(a.d->enemy&&r.enemybase&&a.base)){
   if(!s[45]||s[44]<=0||d<=s[44]||s[45]<0)return true;
  }
- for(auto&b:act)if(a.dir!=b.dir&&b.target()){
+ for(auto&b:act)if(a.dir!=b.dir&&canAttack(a,b)){
   float y=(b.pos-a.pos)*a.dir;
   if(y>=-s[9]&&y<=s[5])return true;
  }
@@ -319,7 +347,7 @@ struct Sim {
  auto*s=a.d->s;
  if(a.cool>0)--a.cool;
  if(a.evade>0)--a.evade;if(a.slow>0)--a.slow;if(a.stun>0)--a.stun;if(a.weak>0)--a.weak;if(a.curse>0)--a.curse;
- if(a.down){if(--a.down==0){a.hp=max(1,a.mx*a.d->ex[4]/100);a.alive=1;a.walking=1;}return;}
+ if(a.down){if(--a.down==0){a.hp=max(1,int(1LL*a.mx*a.d->ex[4]/100));a.alive=1;a.walking=1;if(revised)log("revive",a.d->id,a.serial,a.hp);}return;}
  // Dig and emerge are targetable. Only travel underground is invulnerable.
  if(p.decor>=0&&!a.kb&&(a.diving||a.dig||a.emerging)){
   if(a.stun)return;
@@ -329,7 +357,7 @@ struct Sim {
   }
   if(a.dig){
    if(a.remain<0||(basepos(a)-a.pos)*a.dir<=s[5]){
-    a.dig=0;a.emerging=31;log("surface",a.d->id,a.serial,a.pos);
+    a.dig=0;a.emerging=31;if(firstRise<0)firstRise=frame;log("surface",a.d->id,a.serial,a.pos);
    }else{
     float delta=a.slow?.25f:s[2]*.5f;
     a.pos+=a.dir*delta;a.remain-=delta;return;
@@ -345,9 +373,9 @@ struct Sim {
     if(a.dir>0&&a.d->ex[14]&&chance(a.d->ex[14],true)){
      fx.push_back({a.d,a.pos+(a.d->ex[15]+rnd(a.d->ex[16]))/4.f,1,a.atk[0],0,2,a.d->ex[17],0,0,a.serial,{}});
     }
-    if(a.revive&&!a.zk){a.down=max(1,a.d->ex[3]);if(a.revive>0)a.revive--;return;}
+    if(a.revive&&!a.zk){a.down=max(1,a.d->ex[3]);if(revised)log("corpse",a.d->id,a.serial,a.down);if(a.revive>0)a.revive--;return;}
     if(a.dir>0&&!a.base){res.kills++;if(firstKill<0)firstKill=frame;money=min(1650000,money+a.d->drop*(stress==4?370:stress==31?300:395)*(1+a.bonus));log("K",a.d->id,a.serial);}
-    else {money=min(1650000,money+a.refund);if(a.ability==20&&frame>=shotFrame&&frame<shotFrame+charge)advanceCharge=min(advanceCharge+15,charge);log("D",a.d->id,a.serial);}
+    else {if(revised&&a.dir<0&&a.d->id!=3599)unitLoss();money=min(1650000,money+a.refund);if(a.ability==20&&frame>=shotFrame&&frame<shotFrame+charge)advanceCharge=min(advanceCharge+15,charge);log("D",a.d->id,a.serial);}
     a.del=true;cnt[a.d->enemy]--;return;
    }
    if(a.d->ex[12])a.shield=max(a.shield,int(a.d->ex[12]*(a.mx/(double)a.d->s[0])*a.d->ex[13]/100.));
@@ -372,6 +400,7 @@ struct Sim {
   bool fruit=shared&FRUIT;
   bool effect=d.enemy||anti;
   if(!d.enemy&&s[32]&&!anti)return 0;
+  if(revised&&b.base)atk*=s[34]?4:1;
   if(d.enemy&&b.ability==22){if(b.evade)return 0;if(chance(10)){b.evade=30;return 0;}}
   if(b.evade&&(b.d->enemy||arm||t[105]))return 0;
   if(kind==1&&(t[46]||t[47]))return 0;
@@ -446,7 +475,7 @@ struct Sim {
  void strike(Actor&a,int j){
   auto&d=*a.d;auto*s=d.s;int dir=a.dir;int raw=a.atk[j];bool cursed=a.curse,proc=modified(d,j);
   if(a.weak)raw=raw*a.weaken/100;
-  if(s[40]&&(long long)a.hp*100<=(long long)a.mx*s[40])raw+=raw*s[41]/100;
+  if(s[40]&&(long long)a.hp*100<=(long long)a.mx*s[40])raw+=int(1LL*raw*s[41]/100);
   int idx=(j>0&&s[99+(j-1)*3])?100+(j-1)*3:44;
   bool ld=s[idx+1]!=0;
   float low=ld?min(s[idx],s[idx]+s[idx+1]):-s[9],high=ld?max(s[idx],s[idx]+s[idx+1]):s[5];
@@ -455,10 +484,11 @@ struct Sim {
   float bas=(basepos(a)-a.pos)*dir;
   bool castle=(dir>0||!r.enemybase)&&bas<=high&&(ld||bas>=low);
   if(stress==5&&ld&&bas<low)castle=false;
-  int flags=proc?fflags(d):0;if(stress==24&&!d.enemy)flags&=~16;
+  int flags=proc?fflags(d):0;
+  if(revised&&cursed&&d.enemy)flags&=15;if(stress==24&&!d.enemy)flags&=~16;
   int list[NM];int n=0;float nearest=castle?bas:1e8;
-  for(int i=0;i<(int)act.size();i++){auto&b=act[i];if(b.dir==dir||!b.target())continue;
-   float dis=(b.pos-a.pos)*dir;if(dis<low||dis>high)continue;
+  for(int i=0;i<(int)act.size();i++){auto&b=act[i];if(b.dir==dir||!canAttack(a,b))continue;
+   float dis=(b.pos-a.pos)*dir;if((dis<low&&!(revised&&b.base&&ld))||dis>high)continue;
    if(noRear&&!d.enemy&&!ld&&dis<0)continue;
    if(!d.enemy&&s[32]&&(!(d.tg&b.d->tg)||cursed))continue;
    if(!s[12]){
@@ -469,6 +499,10 @@ struct Sim {
   }
   for(int i=0;i<n;i++){
    auto &b=act[list[i]];
+   if(revised&&b.down){
+    if(s[52]){b.down=0;b.revive=0;b.kb=1;b.zk=true;log("purge",d.id,b.serial);}
+    continue;
+   }
    int hit=damage(d,b,raw,flags,0,cursed,a.serial);
    if(p.decor>=0&&hit){
     float dist=(b.pos-a.pos)*dir;
@@ -478,7 +512,8 @@ struct Sim {
   }
   if(castle){int h=raw*(s[34]?4:1);if(flags&1)h*=2;if(flags&2)h=int((long long)h*(100+s[83])/100);
    if(dir>0){if(baseStrike<0)baseStrike=frame;bhp-=h;log("ally",d.id,a.serial,h);}else{
-    if(!r.guard||res.kills>0)ehp-=h;
+    if(revised&&guarded){log("blocked",d.id,a.serial,h);h=0;}
+    if(!r.guard||revised||res.kills>0)ehp-=h;
     if(res.first<0)res.first=frame;
     if(d.id==25&&res.mHit<0)res.mHit=frame;res.basehits++;log("castle",d.id,a.serial,h,a.pos);
    }
@@ -498,7 +533,7 @@ struct Sim {
    int t=++f.age;
    float lo,hi;int mul=100;
    if(f.kind==1){
-    int delay=stress==3||stress==91?7:stress==92?3:5,it=f.span?1:3;if(t<delay||(t-delay)%it)continue;
+    int delay=revised&&f.span?3:stress==3||stress==91?7:stress==92?3:5,it=f.span?1:3;if(t<delay||(t-delay)%it)continue;
     int lev=(t-delay)/it;if(lev>=f.val){f.kind=0;continue;}
     lo=(f.dir>0?-32.75f:-67.5f)+lev*200;hi=lo+(f.dir>0?500:400);
    }else if(f.kind==2){
@@ -508,14 +543,20 @@ struct Sim {
    }else{
     int pre=stress==98||stress==5||stress==55?12:stress==97||stress==3||stress==56?10:11;
     if(t<pre)continue;
-    if(t>pre+(stress==23||stress==42?0:stress==7?9:stress==57?15:14)){f.kind=0;continue;}
+    if(t>pre+(revised?15:stress==23||stress==42?0:stress==7?9:stress==57?15:14)){f.kind=0;continue;}
     int z=f.val;
     lo=z?-25+z*100:0;hi=75+z*100;mul=100-z*30;
    }
+   if(revised&&f.kind==1){
+    // A wave shield anywhere in this segment stops the segment before any damage is applied.
+    bool blocked=false;
+    for(const auto&b:act)if(b.dir!=f.dir&&b.target()&&b.d->s[47]&&(b.pos-f.x)*f.dir>=lo&&(b.pos-f.x)*f.dir<=hi){blocked=true;break;}
+    if(blocked){f.kind=0;continue;}
+   }
    for(auto&b:act){
-    if(b.dir==f.dir||!b.target()||b.base)continue;
+    if(b.dir==f.dir||!b.target()||(b.base&&(!revised||f.kind==1)))continue;
     float pos=(b.pos-f.x)*f.dir;if(f.kind==3)pos=abs(pos);
-    if(pos<lo||pos>hi)continue;
+    if(pos<lo||pos>hi||(revised&&f.kind==3&&f.val&&pos==lo))continue;
     if(f.kind==1&&b.d->s[47]){f.kind=0;break;}
     if(find(f.hit.begin(),f.hit.end(),b.serial)!=f.hit.end())continue;
     f.hit.push_back(b.serial);damage(*f.d,b,int((long long)f.atk*mul/100),f.flg,f.kind,f.flg&2048,f.src);
@@ -533,7 +574,7 @@ struct Sim {
      if(!a.curse)for(auto&v:act)if(v.dir>0&&v.target()&&(v.d->tg&d.tg)&&a.pos-v.pos>=-s[9]&&a.pos-v.pos<=s[5]){ok=true;break;}
      if(!ok)return;
     }
-    if(!a.stun&&!a.cool){
+    if(!a.stun&&(!a.cool||(revised&&a.burrows))&&a.hitsLeft!=0){
      if(a.burrows&&abs(basepos(a)-a.pos)>s[5]){log("dig",a.d->id,a.serial,a.pos);if(p.decor>=0)a.diving=31;else a.dig=(stress==89?55:stress==90?18:35)+max(0,d.ex[1])/max(1,s[2]*2);if(a.burrows>0)a.burrows--;return;}
      a.wind=1;if(a.dir>0&&enemyWind<0&&a.d->id!=23)enemyWind=frame;
     }
@@ -544,10 +585,10 @@ struct Sim {
    if(a.atk[1]&&a.wind==s[61])strike(a,1);
    if(a.atk[2]&&a.wind==s[62])strike(a,2);
    int last=a.atk[2]?s[62]:a.atk[1]?s[61]:s[13];
-   if(a.wind==last){a.cool=max(0,s[4]*2+((stress==19||stress==39)&&s[4]?1:0));}
+   if(a.wind==last){if(a.hitsLeft>0)a.hitsLeft--;a.cool=max(0,s[4]*2+((stress==19||stress==39)&&s[4]?1:0));}
    if(++a.wind>d.anim){
     a.wind=0;
-    if(a.glass){a.hp=0;a.alive=false;a.kb=1;}
+    if(a.glass&&(!revised||a.hitsLeft<=0)){a.hp=0;a.alive=false;a.kb=1;}
    }
   }
  }
@@ -557,8 +598,15 @@ struct Sim {
   int ext=(long long)a.hp*max(1,s[1])%a.mx;if(!ext)ext=a.mx;
   bool hb=(a.pending>0&&(long long)a.pending*max(1,s[1])>=ext);
   a.hp-=a.pending;a.pending=0;if(a.hp>0){a.zk=false;a.bonus=0;}
-  if(a.base){ehp=a.hp;return;}
-  if(a.hp<=0&&!a.lethal&&chance(s[42],a.dir>0)){a.lethal++;a.hp=1;}
+  if(a.base){
+   if(revised&&guarded)a.hp=ehp;
+   if(revised&&a.hp<ehp){
+    if(res.first<0)res.first=frame;
+    res.basehits++;log("fortress",a.d->id,a.serial,ehp-a.hp);
+   }
+   ehp=a.hp;return;
+  }
+  if(a.hp<=0&&!a.lethal&&chance(s[42],a.dir>0)){a.lethal++;a.hp=1;if(revised){a.zk=false;a.bonus=0;}}
   int k=0;float delta=0;
   if(a.hp<=0||hb){k=23;delta=stress==5?330:345;}
   else if(a.wtime){k=a.wtime;delta=a.warp;log("warp",a.d->id,a.serial,delta);}else if(a.shove==3){k=11;delta=214.5;}else if(a.shove==2){k=11;delta=55;}else if(a.shove&&!s[48]){k=11;delta=165;}
@@ -566,6 +614,7 @@ struct Sim {
   if(!k&&shock&&a.dir<0&&!s[56]){k=47;delta=705;}
   a.shove=0;a.wtime=0;
   if(k){
+   if(a.dir>0&&a.hp>0&&lastEnemyKB<0)lastEnemyKB=frame;
    a.diving=a.emerging=0;
    a.kb=k+(stress==94||stress==5||stress==11||stress==39?1:0);a.knock=delta;a.kblen=k;a.wind=0;a.walking=0;
    if(a.hp<=0)a.alive=false;
@@ -579,7 +628,20 @@ struct Sim {
     if(fire>300&&frame==fire-5&&(!sniperNum||hold>0))log("on",0);
     if(sniperNum&&hold>0&&frame==fire-5-hold)log("off",0);
   }
-  if(frame==hitshot){for(auto&v:act)if(v.serial==hitid&&v.target()){if(v.barrier>0||v.shield>0)break;v.pending+=(v.d->tg&METAL)?1:(stress==4?10600:maxhp/20);v.shove=2;log("shot",v.d->id);break;}}
+  if(revised&&hitshot>0&&frame>=hitshot){
+   // Lock through wind-up, then update the leading visible target as the projectile travels.
+   bullet-=375.f;
+   Actor* lead=nullptr;
+   for(auto &v:act)if(v.dir>0&&v.target()&&!v.base&&v.d->id!=23&&(!lead||lead->pos<v.pos))lead=&v;
+   if(lead&&bullet<=lead->pos){
+    hitshot=-1;
+    if(!lead->shield&&!lead->barrier){
+     lead->pending+=(lead->d->tg&METAL)?1:maxhp/20;
+     lead->shove=2;if(lastShot<0)lastShot=frame;log("shot",lead->d->id,lead->serial);
+    }
+   }else if(bullet<0)hitshot=-1;
+  }
+  if(!revised&&frame==hitshot){for(auto&v:act)if(v.serial==hitid&&v.target()){if(v.barrier>0||v.shield>0)break;v.pending+=(v.d->tg&METAL)?1:(stress==4?10600:maxhp/20);v.shove=2;log("shot",v.d->id);break;}}
   // Sniper timing. A shot already in flight still lands.
   int sw=(p.snip>>10)&3;
   if((sw==1&&!res.casts)||(sw==2&&!firstgate)||(sw==3&&firstgate))return;
@@ -587,15 +649,17 @@ struct Sim {
   float x=-999;int chosen=0;
   for(auto&v:act)if(v.dir>0&&v.target()&&!v.base&&v.pos>x&&v.d->id!=23){chosen=v.serial;x=v.pos;}
   if(chosen){hitid=chosen;if(record)log("lock",chosen,int(x));
-  if(p.aim>=0){++sniperNum;hitshot=frame+10+max(1,int(ceil((mybase-x+442.5)/375)));fire=frame+325+hold;return;}fire=frame+(stress==3?340:stress==5?308:stress==30?392:stress==68||stress==84?315:stress==69||stress==85?355:325);hitshot=frame+10+int((mybase-x+600)/375);}
+  if(p.aim>=0){++sniperNum;hitshot=frame+10+max(1,int(ceil((mybase-x+442.5)/375)));if(revised){hitshot=frame+10;bullet=mybase+442.5f;}fire=frame+325+hold;return;}fire=frame+(stress==3?340:stress==5?308:stress==30?392:stress==68||stress==84?315:stress==69||stress==85?355:325);hitshot=frame+10+int((mybase-x+600)/375);}
  }
  Results run(){
-  if(r.enemybase)for(auto&w:r.w)if(w.id==r.enemybase){add(enemies[w.id],800,w.mul*r.mul,w.am*r.mul,w.boss,true);ehp=act.back().hp;break;}
+  if(r.enemybase)for(auto&w:r.w)if(w.id==r.enemybase){if(revised)enemybase=w.boss?828.5f:700.f;add(enemies[w.id],enemybase,1LL*w.mul*r.mul,1LL*w.am*r.mul,w.boss,true);ehp=act.back().hp;break;}
+  startBase=ehp;
   for(frame=1;frame<=limit;frame++){
+   if(revised&&r.guard)guardState();
    if(stress==52&&frame%10==0)money=max(0,money-250);
    // Buy before this frame's natural income.
    if(stress==63)money=min(1650000,money+835);
-   bool shock=spawn();if(shock){res.shock++;log("shock");}
+   bool shock=spawn();if(shock){if(!firstShock)firstShock=frame;res.shock++;log("shock");}
    buy();
    if(stress!=63)money=min(1650000,money+(stress==4?810:835));
    if(act.empty()&&fx.empty())continue;
@@ -638,7 +702,7 @@ struct Sim {
    if(record)capture();
    res.maxu=max(res.maxu,cnt[0]);res.maxe=max(res.maxe,cnt[1]);
    act.erase(remove_if(act.begin(),act.end(),[](auto&v){return v.del;}),act.end());
-   if(ehp<=0&&!savedCastle){
+   if(ehp<=0&&!savedCastle&&(!revised||!r.enemybase)){
     for(int j=0;j<(int)lines.size();++j)if(r.w[j].boss>0&&lines[j].rem>0&&lines[j].rem<INF){ehp=1;savedCastle=true;break;}
    }
    if(ehp<=0||bhp<=0)break;
@@ -658,7 +722,8 @@ void show(const Stage&r,const Plan&p,const Results&res,int sd,int stress,ostream
 int main(int argc,char**argv){
  read();if(argc<2)return 1;string kind=argv[1];int tf=argc>2?atoi(argv[2]):5400;
  auto &wall=units[3599];wall.id=3599;wall.s[0]=14;wall.s[1]=1;wall.s[43]=1;wall.s[56]=1;
- bool eq=kind.rfind("gear-",0)==0;if(eq)kind=kind.substr(5);
+ revised=kind.rfind("jan-",0)==0;
+ bool eq=revised||kind.rfind("gear-",0)==0;if(eq)kind=kind.substr(revised?4:5);
  if(eq)for(int k:{48,49,50,51,75})wall.s[k]=1;
  if(kind=="film"||kind=="events"||kind=="study"||kind=="review"){
   struct Task{int i;Plan p;int sd,z;};vector<Task> jobs;

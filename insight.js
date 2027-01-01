@@ -27,7 +27,7 @@
  }
  d.metrics.near=Object.keys(d.near).length;d.metrics.tested+=s.metrics.tests;
 })(NGC);
-function gunName(i){return (jp?['なし','エンジェル砲','かみなり砲','かみなり砲','鉄壁砲','にゃんこ砲','スロウ砲','水鉄砲','キャノンブレイク砲','呪い砲']:['없음','천사포','천둥포','천둥포','철벽포','냥코 대포','슬로우포','물총포','캐논포','저주포'])[i]}
+function gunName(i){return (en?['None','Holy Blast','Thunderbolt','Thunderbolt','Iron Wall','Cat Cannon','Slow Beam','Waterblast','Breakerblast','Curseblast']:jp?['なし','エンジェル砲','かみなり砲','かみなり砲','鉄壁砲','にゃんこ砲','スロウ砲','水鉄砲','キャノンブレイク砲','呪い砲']:['없음','천사포','천둥포','천둥포','철벽포','냥코 대포','슬로우포','물총포','캐논포','저주포'])[i]}
 function cannonRule(p){
  if(p.length>=8)return gearCannon(p);
  let n=Math.floor(p[4]/16384),ty=Math.floor(n/10000),t=n%5000,full=n%10000>=5000;
@@ -41,6 +41,14 @@ function sniperRule(p){
 function tactic(p){
  const op=Math.floor(p[1]/10000),t=p[1]%10000;
  return ({
+ 87:tr('첫 적 히트백 +','敵の初KB +','First enemy knockback +')+t+tr('F에 마지막 칸','Fで最後の枠'),
+ 88:tr('첫 잠복 출현 +','初浮上 +','First emergence +')+t+tr('F에 마지막 칸','Fで最後の枠'),
+ 89:tr('마지막 칸 전 선발별 상한 ','最後の枠まで各先発上限 ','Opening cap per slot before last slot · ')+t,
+ 90:tr('첫 보스 충격 +','初衝撃波 +','First boss shock +')+t+tr('F에 마지막 칸','Fで最後の枠'),
+ 91:tr('앞칸 재생산 지연 ','前列の再生産遅延 ','Opener cooldown +')+t+'F',
+ 92:tr('충전 완료 전 마지막 칸 허용 ','充電完了前に最終枠を解禁 ','Release last slot before charge · ')+t+'F',
+ 93:tr('첫 저격 명중 +','初狙撃命中 +','First Sniper hit +')+t+tr('F에 마지막 칸','Fで最後の枠'),
+ 94:tr('첫 성 타격 전 선발별 상한 ','初城攻撃まで各先発上限 ','Opener cap until base contact · ')+t,
  80:tr('선발은 한 번씩. 첫 생산 +','先発を各1回。初生産 +')+t+tr('F에 후발 해제','Fで後続解禁'),
  81:tr('적의 첫 공격 준비 +','敵の初動 +')+t+tr('F에 마지막 칸','Fで最後の枠'),
  82:tr('성 접촉 전 선발의 재생산 간격 +','城攻撃前の再生産に +')+t+'F',
@@ -81,12 +89,12 @@ function modelInfo(){
  return box(tr('12월 29일 · 전술 실험','12月29日 · 戦術実験'),'<p>'+tr('공통 적이 있는 다른 스테이지의 기록과 화력, 생존, 면역, 공격 범위, 처치금, 첫 타, 속공을 따로 평가했습니다.','共通の敵がいる別ステージでの実績と、火力、耐久、無効、範囲、撃破報酬、初撃、速攻を別々に評価。')+'</p><p>'+fmt(a[2])+tr('개 스테이지·왕관, 유닛 ','ステージ・冠、ユニット')+a[3]+tr('종 · 추가 탐색 ','種 · 追加探索 ')+fmt(a[0])+tr('회 · 별도 재시험 ','回 · 別試験 ')+fmt(s.tests)+tr('회. 설정 선택으로 실제보다 높아질 수 있습니다.','回。設定選択により過大評価の可能性があります。')+'</p><p>'+tr('신규 모형은 스냥이퍼 최초 300F, 후속 325F와 별도 비행 시간을 가정합니다. 첫 생산과 저격, 대포 설정에도 입력 오차를 적용했습니다.','新モデルは狙撃初回300F、以後325Fと飛行時間を仮定。生産・狙撃・砲撃に入力誤差を適用。')+'</p>'+link('https://github.com/noobechan/ngc/blob/main/research/NOTES.md',tr('공략 출처와 계산 근거','出典と計算方法')))
 }
 function traits(mask){
- return (jp?['赤','浮き','黒','メタル','白','天使','エイリアン','ゾンビ','古代種','悪魔','超生命体','超獣','賢者','魔女','使徒']:['빨간 적','떠있는 적','검은 적','메탈','흰 적','천사','에이리언','좀비','고대종','악마','초생명체','초수','현자','마녀','사도']).filter((_,i)=>mask&(1<<i)).join(' · ')
+ return (en?['Red','Floating','Black','Metal','Traitless','Angel','Alien','Zombie','Relic','Aku','Colossus','Behemoth','Sage','Witch','Eva Angel']:jp?['赤','浮き','黒','メタル','白','天使','エイリアン','ゾンビ','古代種','悪魔','超生命体','超獣','賢者','魔女','使徒']:['빨간 적','떠있는 적','검은 적','메탈','흰 적','천사','에이리언','좀비','고대종','악마','초생명체','초수','현자','마녀','사도']).filter((_,i)=>mask&(1<<i)).join(' · ')
 }
 function atlasPanel(t,c,chosen,ei){
  const k=t[0],z=D.atlas,a=z.best[k],waves=D.M[k]?.[4]?.filter(q=>q[0]!==23&&z.e[q[0]])||[];
  if(!a||!waves.length)return tr('연속 스테이지는 앞·뒷판 전투에서 확인하세요.','連戦は前半・後半の戦闘例をご覧ください。');
- const list=(z.options[k]||Object.keys(z.names).map(Number)).filter(i=>![320,353,465,492].includes(i));
+ const list=(D.year.eligible[k]||z.options[k]||Object.keys(z.names).map(Number)).filter(i=>![320,353,465,492].includes(i));
  const names0=[...new Set([...(c?.units||[]),...t[10],...a,...list].filter(i=>list.includes(i)))];
  if(!names0.length)return '';
  const id=list.includes(chosen)?chosen:names0[0],idx=ei??waves.reduce((h,q,j)=>q[5]>waves[h][5]?j:h,0);
@@ -113,7 +121,7 @@ function atlasPanel(t,c,chosen,ei){
  if(lo>0)cue(tr('이 유닛은 거리 ','距離 ')+lo+tr(' 미만을 첫 타로 때리지 못합니다. 벽으로 거리를 확보하세요.',' 未満に初撃が当たりません。壁で距離を確保。'));
  const max=Math.max(hi,hi2,reach,u[5]||0,1),pct=v=>Math.max(0,v)*100/max;
  const bar=(s,l,h,x,side)=>'<div class="reachRow '+side+'"><b>'+s+'</b><div><span style="left:'+pct(l)+'%;width:'+(pct(h)-pct(l))+'%"></span><i style="left:'+pct(x)+'%"></i></div><small>'+x+'</small></div>';
- const labels=jp?['類似記録','攻撃','壁','妨害','後方攻撃','資金','先制','速攻']:['유사 공략','화력','전선 유지','방해','후열 타격','처치금','선공','속공'];
+ const labels=en?['Similar clears','Power','Wall','Control','Backline','Bounty','First hit','Rush']:jp?['類似記録','攻撃','壁','妨害','後方攻撃','資金','先制','速攻']:['유사 공략','화력','전선 유지','방해','후열 타격','처치금','선공','속공'];
  const gain=(u[2]||0)/2,need=(u[5]||0)+Math.max(u[9]||0,e[9]||0);
  const pass=(n,r,s)=>'<div class="gridline"><b>'+s+'</b><div class="grow">'+n+'F · '+tr('후퇴 ','後退 ')+r+'</div><strong class="digit">'+signed(+(gain*n-r-need).toFixed(2))+'</strong></div>';
  const gap=Math.abs((u[5]||0)-reach),speed=((u[5]||0)<reach?u[2]:e[2])*.5;
@@ -141,27 +149,28 @@ async function loadBattle(seed){
  const n=D.study.files[seed];if(n==null)throw Error('missing track');
  if(!D.fields[seed]){
   if(!viewLoads[n])viewLoads[n]=new Promise((resolve,reject)=>{
-    const el=document.createElement('script');el.src='data/field'+n+'.js?v=20261230a';
+    const el=document.createElement('script');el.src='data/field'+n+'.js?v=20270101c';
     el.onload=resolve;el.onerror=()=>{delete viewLoads[n];reject(Error('missing file'))};document.head.appendChild(el)
   });
   await viewLoads[n]
  }
  const bytes=Uint8Array.from(atob(D.fields[seed]),x=>x.charCodeAt(0));
  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
- const d=NGCField.prepare(await new Response(stream).json());d.motion=D.motion[seed]||[];
+ const d=NGCField.prepare(await new Response(stream).json());d.motion=D.motion[seed]||d.fx.filter(x=>['warp','under','rise','surface'].includes(x[1]));
  if(liveViews.size>=3)liveViews.delete(liveViews.keys().next().value);
  liveViews.set(seed,d);return d
 }
 function shortName(i,s){
  if(i===3599)return tr('철벽','鉄壁');
  const n=s===1?enemy(i):unit(i);
+ if(en)return n.replace('Awakened Bahamut Cat','A. Bahamut').replace('Manic ','M. ').replace(/ Cat$/,'');
  return jp?n.replace('覚醒のネコムート','覚醒ムート'):n.replace('각성의 고양이 무트','각무').replace('생명의 현자 고양이 노바','노바').replace('고양이 가면신 우리르','우리르').replace('대광란의 ','대광').replace(/고양이 | 고양이/g,'')||n
 }
 function roleClass(i,s){
  const a=(s===1?D.atlas.e:D.atlas.u)[i]?.[3]||{};
  return [a[2]>32?1:a[43]||a[5]<120?2:a[113]||a[86]||a[35]?4:a[5]>300?3:i%3,a[5]||0,a[13]||1]
 }
-function alternateLabel(v){return ({rear:tr('일반 후방타를 제외하면','通常後方を除くと'),fast:tr('대포 19레벨로 바꾸면','砲Lv19では'),full:tr('대포 30레벨로 바꾸면','砲Lv30では'),fire:tr('대포를 안 쏘면','砲を撃たない場合'),off:tr('저격을 끄면','狙撃を切る場合'),auto:tr('저격을 계속 켜면','常時ONにすると'),early:tr('생산 허용을 1초 앞당기면','生産解禁を1秒早めると'),late:tr('생산 허용을 1초 늦추면','生産解禁を1秒遅らせると')})[v]}
+function alternateLabel(v){if(v==="none")v="fire";return ({rear:tr('일반 후방타를 제외하면','通常後方を除くと'),fast:tr('대포 19레벨로 바꾸면','砲Lv19では'),full:tr('대포 30레벨로 바꾸면','砲Lv30では'),fire:tr('대포를 안 쏘면','砲を撃たない場合'),off:tr('저격을 끄면','狙撃を切る場合'),auto:tr('저격을 계속 켜면','常時ONにすると'),early:tr('생산 허용을 1초 앞당기면','生産解禁を1秒早めると'),late:tr('생산 허용을 1초 늦추면','生産解禁を1秒遅らせると')})[v]}
 function fieldPane(seed){
  const m=twinFor(seed);
  const pair=m?'<div class="splitAct">'+act('twoViews','<span>'+alternateLabel(m[0])+'?</span><b>'+tr('두 판 비교','2戦を比較')+'</b>','pairButton','','id="pairButton" aria-pressed="false"')+'<div id="twNote" hidden></div></div>':'';
@@ -198,16 +207,16 @@ function drawBattle(q,force=false){
  next?tr('다음  ','次  ')+actionName(next)+'  ·  '+((next[0]-f)/30).toFixed(2)+'s':tr('전선 확인','前線を確認');
  const effect=d.motion[NGCField.after(d.motion,f)-1];
  if(effect&&f-effect[0]<20)cue=actionName(effect);
- const settings={jp,name:shortName,role:roleClass,...opts};
+ const settings={jp,en,name:shortName,role:roleClass,...opts};
  if(q.twin){
    const [tag,t]=q.twinMeta;
    NGCField.render($('twinCanvas').getContext('2d'),q.twin,time,{...settings,select:0,cue:tr('변경 · ','変更 · ')+alternateLabel(tag)+(time<t?' −'+((t-time)/30).toFixed(2)+'s':'')});
    cue=tr('승리 · ','勝利 · ')+cue
  }
- q.visible=NGCField.render(q.cv.getContext('2d'),d,f,{...settings,cue});
+ q.visible=NGCField.render(q.cv.getContext('2d'),d,f,{...settings,cue});paintTrace(q,d,f);
  if(opts.select||q.pin){
   const a=q.visible.find(x=>x.q.key===opts.select);
-  const flags=jp?['後退','停止','鈍足','弱体化','呪い','回避','バリア','シールド','潜伏','蘇生待ち','退場']:['밀림','정지','느림','공격력 감소','저주','회피','배리어','실드','잠복','부활 대기','퇴장'];
+  const flags=en?['Knockback','Frozen','Slowed','Weakened','Cursed','Dodging','Barrier','Shield','Burrowing','Reviving','Defeated']:jp?['後退','停止','鈍足','弱体化','呪い','回避','バリア','シールド','潜伏','蘇生待ち','退場']:['밀림','정지','느림','공격력 감소','저주','회피','배리어','실드','잠복','부활 대기','퇴장'];
   q.pin=!!opts.select;
   const text=a?'<b>'+shortName(a.q.id,a.q.dir)+'</b>　HP '+fmt(Math.max(0,a.hp))+' / '+fmt(a.q.mx)+' · '+(flags.filter((_,i)=>a.fl&(1<<i)).join(' · ')||(a.wind?tr('공격','攻撃'):a.fl&2048?tr('이동','移動'):tr('대기','待機'))):q.pin?tr('선택한 유닛이 화면을 벗어났습니다.','選択中のユニットは画面外です。'):tr('유닛을 눌러 상태를 확인하세요.','タップで状態を表示。');
   if(q.text!==text){$('readActor').innerHTML=text;q.text=text}

@@ -2,8 +2,8 @@
 const {d,load}=require('./load30'),F=require('../battle'),A=require('node:assert/strict'),z=require('node:zlib');
 const info=require('../sheet').start(d).info;
 const cards=Object.values(d.C),live=cards.filter(c=>!c.done),eligible=live.filter(c=>!c.r[0].holdout);
-A.equal(cards.length,239);A.equal(live.length,210);A.equal(info.closed.length,29);
-A.equal(eligible.length,27);A.equal(new Set(eligible.map(c=>c.k)).size,23);
+A.equal(cards.length,239);A.equal(live.length,206);A.equal(info.closed.length,33);
+A.equal(eligible.length,23);A.equal(new Set(eligible.map(c=>c.k)).size,19);
 let all=0,same=0;
 for(const c of cards){
  const a=c.r[0],p=a.p,s=d.kit.compare[c.id];A(a.gear);A.equal(a.audit.flags.length,0);

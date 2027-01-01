@@ -6,7 +6,7 @@ def uri(name,mime):return 'data:'+mime+';base64,'+base64.b64encode((base/name).r
 html=(base/'index.html').read_text(encoding='utf8').replace('brand.png',uri('brand.png','image/png'))
 css=(base/'style.css').read_text(encoding='utf8').replace('url(round.woff2)','url('+uri('round.woff2','font/woff2')+')')
 css=css.replace('url(field.webp)','url('+uri('field.webp','image/webp')+')')
-html=re.sub(r'\?v=202612(?:29|30)[a-z0-9]*', '', html)
+html=re.sub(r'\?v=(?:202612(?:29|30)|20270101)[a-z0-9]*', '', html)
 html=html.replace('<link rel="stylesheet" href="style.css">','<style>'+css+'</style>')
 def script(p):return '<script>\n'+p.read_text(encoding='utf8')+'\n</script>'
 def inline(m):

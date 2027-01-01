@@ -16,13 +16,13 @@ def legacy():
  for(let r of c.r)for(let [x,k,p]of [[r.x,c.k,r.p],[r.fx,c.k==='他-24-0'?'他-23-0':'PRE'+c.k,r.pre]])if(x&&id.delete(String(x[0])))out.push([x[0],[k,...p,-1,0],x[0],x[1],1,x[2]]);
  if(c.scanExample&&id.delete(String(c.scanExample[0])))out.push([c.scanExample[0],[c.k,...c.one.slice(0,5),-1,0],...c.scanExample.slice(0,2),1,c.scanExample[2]])}}
  console.log(JSON.stringify(out))"""],text=True))
-def capture(job):
+def capture(job,engine='gear'):
  name,p,sd,c,win,end=job;dest=C/(str(name)+'.json')
  if dest.exists():return name
  a={};moves=[];obs=[];seen=set();fx=[];bank=[];duel=collections.defaultdict(lambda:[0]*5+[-1,-1]);notes=[]
  frames=0
  v2=len(p)==9
- proc=subprocess.Popen(['./gear'if v2 else './sim','gear-film'if v2 else 'film','30000'],stdout=subprocess.PIPE,stdin=subprocess.PIPE,text=True)
+ proc=subprocess.Popen(['./'+engine if v2 else './sim',engine+'-film' if v2 else 'film','30000'],stdout=subprocess.PIPE,stdin=subprocess.PIPE,text=True)
  proc.stdin.write(line(p,sd,c));proc.stdin.close()
  for row in proc.stdout:
   if row[0]=='@':
@@ -36,6 +36,8 @@ def capture(job):
    z[9]=wind;continue
   if ' | 'not in row:result=row.split();continue
   l,r=row.split(' | ');t,_,op,*args=l.split();t=int(t);v=[int(float(x))for x in args];cash,us,them=map(int,r.split())
+  if engine=='jan' and op in ('under','surface','rise','warp','revive','corpse','purge','blocked','guard','fortress'):
+   fx.append([t,op]+v)
   if v2 and op=='direct':
    source,target,attacker,victim=v[:4]
    pos,to,dist,lo,hi=map(float,args[4:9])
@@ -75,7 +77,7 @@ def capture(job):
  if boss:hp=next((z[5]for z in actor if z[1]==boss and z[2]==1),hp)
  us,them=map(int,result[10:12]);bank.append([end,cash,max(0,us),max(0,them)])
  # encode piecewise-linear positions and piecewise-constant flags
- raw=pack([length,hp,end,actor,fx,bank,[],us,them]).encode()
+ raw=pack([length,hp,end,actor,fx,bank,[],us,them]+([boss] if engine=='jan' else [])).encode()
  out=base64.b64encode(gzip.compress(raw,compresslevel=6,mtime=0)).decode()
  write(dest,[out,[moves,obs],[[i,b,*q]for(i,b),q in duel.items() if sum(q[:5])],notes,frames,len(actor),len(fx)])
  return name

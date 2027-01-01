@@ -29,12 +29,13 @@ function gearCannon(p){
 }
 function decorName(v){
  const a=['',6,4,2,7,1,8,9][v];
- return v?gunName(a)+' Lv.20 · '+(jp?['','鈍足','波動','停止','烈波','攻撃力低下','毒撃','呪い']:['','느리게','파동','정지','열파','공격력 저하','독','저주'])[v]+' −15%':tr('효과 없음','補正なし')
+ return v?gunName(a)+' Lv.20 · '+(en?['','Slow','Wave','Freeze','Surge','Weaken','Toxic','Curse']:jp?['','鈍足','波動','停止','烈波','攻撃力低下','毒撃','呪い']:['','느리게','파동','정지','열파','공격력 저하','독','저주'])[v]+' −15%':tr('효과 없음','補正なし')
 }
 function reason(z){
  switch(z.holdout){
   case 'checks':return tr('전투 로그 불일치','ログの不一致');
-  case 'missing':return z.was[0]?tr('이전 승리 미재현','旧勝利の再現なし'):tr('승리 미확인','勝利未確認');
+  case 'rules':return tr('출격 제한 검토','制限確認','Check restrictions');
+  case 'missing':return z.was?.[0]?tr('이전 승리 미재현','旧勝利の再現なし'):tr('승리 미확인','勝利未確認');
   case 'rear':return tr('후방 타격 검토 필요','後方への命中を要検証');
   case 'sensitive':return tr('후방 판정에 민감','後方判定に敏感');
  }
@@ -57,7 +58,7 @@ function auditPanel(c){
  return box(tr('승패 재검증','勝敗の再検証'),body)+secondRoute(c)
 }
 function equipmentPanel(c){
- const a=D.kit.compare[c.id],s=D.kit.n,labels={
+ const a=D.year.profile[c.id],s=150;if(!a)return '';const labels={
   ref:tr('대표 장비','基本装備'),fast:tr('대포 19','砲19'),full:tr('대포 30','砲30'),none:tr('대포 미발사','発射なし'),
   foundation:tr('토대 해제','土台なし'),decor:tr('장식 해제','装飾なし'),orbs:tr('본능옥 해제','本能玉なし'),rear:tr('일반 후방타 제외','通常後方なし')
  };

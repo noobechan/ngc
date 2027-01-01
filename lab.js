@@ -124,7 +124,12 @@ function stopClock(){
  if(replay)replay.live=false
 }
 function replayChoices(c){
- const list=[];
+ const list=[],main=c.r[0],ex=D.year.examples[c.id];
+ if(main.pre){
+  if(!main.w||main.holdout==='checks')return [];
+  return main.rounds.flatMap(([fx,x],j)=>[{x:fx,p:main.pre,o:main,i:0,label:'#'+(j+1)+' · '+tr('앞판','前半')},{x,p:main.p,o:main,i:0,label:'#'+(j+1)+' · '+tr('뒷판','後半')}]);
+ }
+ if(ex)list.push({x:ex.x,p:ex.p,o:ex,i:0,explore:true,label:tr('탐색 1승','探索の1勝')});
  c.r.forEach((o,i)=>{
   if(!o.w||!D.drills[o.x?.[0]])return;
   if(o.fx&&D.drills[o.fx[0]])list.push({x:o.fx,p:o.pre,o,i,label:tr('앞판','前半')});
@@ -132,8 +137,8 @@ function replayChoices(c){
  });
  if(!list.length&&c.scanExample)list.push({x:c.scanExample,p:c.one.slice(0,5).concat(c.one[7]>=5?c.one.slice(17):[]),o:c.r[0],label:tr('탐색 1승','探索での1勝'),explore:true});
  c.r.forEach((o,i)=>{if(o.y&&D.study.observations[o.y[0]])list.push({x:o.y,p:o.p,o,i,loss:true,label:tr('미승 ','未勝利 ')+(i+1)})});
- for(const r of list)if(r.o.alt)r.label=tr('후방 제외 대안','後方なし別案');else if(!r.o.gear||r.explore)r.label=tr('이전 모형 · ','旧モデル · ')+r.label;
- list.sort((a,b)=>Number(!a.o.gear||!!a.explore)-Number(!b.o.gear||!!b.explore));
+ for(const r of list)if(r.o.alt)r.label=tr('후방 제외 대안','後方なし別案');else if(!r.o.version)r.label=tr('이전 모형 · ','旧モデル · ')+r.label;
+ list.sort((a,b)=>Number(!a.o.version)-Number(!b.o.version));
  return list
 }
 function clockTime(f){let k=Math.max(0,Math.round(f));return String(Math.floor(k/1800)).padStart(2,'0')+':'+String(Math.floor(k/30)%60).padStart(2,'0')+'.'+String(Math.round((k%30)*100/30)).padStart(2,'0')}
@@ -158,8 +163,8 @@ function practicePanel(c,choice=0){
  const marks=actions.map(([f,op,i])=>'<i class="'+(op==='U'?'c'+units.indexOf(i):'other')+'" style="left:'+100*f/end+'%"></i>').join('');
  const mode=explore?tr('탐색에서만 승리 · 재시험 0승','探索のみ成功・再試験は0勝'):stat(o.w,o.n)+' · '+cond(x[1]);
  const option=list.length<2?'<b>'+label+'</b>':select('replayPick',tr('전투 선택','戦闘例'),list.map((e,i)=>[i,e.label+(e.explore||e.loss?'':' · '+pc(e.o.w,e.o.n))+' · '+tr('첫 출격 ','初生産 ')+sec(e.x[4])]),choice);
- return ((!o.gear||explore)?'<div class="caution">'+tr('이전 모형의 기록입니다. 수정된 승률에서는 제외했습니다.','旧モデルの記録です。修正後の勝率には含みません。')+'</div>':o.alt?'<div class="caution">'+tr('일반 공격의 후방 타격 제외 · 별도 시험','通常後方なし・別試験')+'</div>':o.holdout?'<div class="caution">'+reason(o)+'</div>':'')+'<div class="pickrow">'+option+'<span>'+mode+'</span></div>'+
- fieldPane(x[0])+'<section class="theatre"><div class="playhead"><div><span class="sub">'+tr('경과 시간','経過時間')+'</span><strong id="playclock" class="digit">00:00.00</strong></div><div class="remaining"><small id="nowframe"></small><b class="digit" id="totalClock">/ '+clockTime(end)+'</b></div></div>'+
+ return ((!o.version)?'<div class="caution">'+tr('이전 모형의 기록입니다. 수정된 승률에서는 제외했습니다.','旧モデルの記録です。修正後の勝率には含みません。')+'</div>':o.alt?'<div class="caution">'+tr('일반 공격의 후방 타격 제외 · 별도 시험','通常後方なし・別試験')+'</div>':o.holdout?'<div class="caution">'+reason(o)+'</div>':'')+'<div class="pickrow">'+option+'<span>'+mode+'</span></div>'+
+ fieldPane(x[0])+tracePanel()+'<section class="theatre"><div class="playhead"><div><span class="sub">'+tr('경과 시간','経過時間')+'</span><strong id="playclock" class="digit">00:00.00</strong></div><div class="remaining"><small id="nowframe"></small><b class="digit" id="totalClock">/ '+clockTime(end)+'</b></div></div>'+
  '<div class="nextcue"><div id="cueNext"></div><strong id="countdown" class="digit"></strong></div><div class="cueEvents" id="scene"></div>'+
  '<div class="rail">'+marks+'<b id="playline"></b></div><input type="range" id="scrub" min="0" max="'+end+'" step="1" value="0" aria-label="'+tr('재생 위치','再生位置')+'">'+
  '<div class="transport">'+button('rewind','reset',tr('처음','最初'))+button('prevCue','prev',tr('이전 조작','前の操作'))+act('runClock',icon('play')+tr('재생','再生'),'run','','id="runClock"')+button('nextCue','next',tr('다음 조작','次の操作'))+select('speed',tr('재생 속도','速度'),[.5,1,2,4,8,16].map(i=>[i,i+'×']),rate)+'</div></section>'+
@@ -267,6 +272,7 @@ function tipsNew(c){
  '他-96-0|210,771':['꼬맹이 고무로 전선 유지','꼬맹이 고무를 내면서 노바 비용이 모이는지 확인합니다. 첫 출격 후 스냥이퍼를 켜고, 적 성 타격 뒤 등장하는 무지개 곰을 천둥포로 멈춘 예시입니다.','壁を出して前線を維持','初生産でスニャイパーをオン。壁とノーヴァを併用し、城初撃後に現れる敵を砲撃します。'],
  '他-96-0|19,801':['해골 두 기로 냐톤 비용을 확보','해골을 두 기 낸 뒤 냐톤 비용을 모읍니다. 성 피격을 견디고 냐톤을 낸 뒤 해골을 보충합니다. 적 성 첫 타에 스냥이퍼를 켜고 164F 뒤에 발사합니다.','2体出してから貯金','2体を先行させ、自城で受けて大型を生産。敵城初撃でスニャイパーをオンにして164F後に砲撃します。']
  }[c.id];
+ if(en && text && x)return box("Opening",'<p>'+names(c.d)+' · '+F(x[4])+'</p>','prose');
  return text&&x?box(text[jp?2:0],'<p>'+text[jp?3:1]+'</p>','prose'):''
 }
 function resultLog(c){
@@ -288,7 +294,7 @@ function matrixRow({t,c,id}){
 }
 function trialControls(){
  if(state.page!=='candidates'||['near','alt'].includes(state.outcome))return '';
- return act('density',icon(compactList?'grid':'bars')+tr(compactList?'덱 보기':'승률 비교',compactList?'編成':'勝率比較'),'textbtn')
+ return act('density',icon(compactList?'grid':'bars')+tr(compactList?'덱 보기':'승률 비교',compactList?'編成':'勝率比較',compactList?'Lineups':'Rates'),'textbtn')
 }
 function duelPanel(c){
  const r=c.r[0];if(!r.w)return '';
