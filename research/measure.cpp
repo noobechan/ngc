@@ -37,7 +37,8 @@ struct Results{
 };
 unsigned long long det(unsigned x){return (x+1ULL)*2654435761ULL;}
 // Read once, before worker threads start. Earlier formats retain their archived timing.
-static bool revised=false;
+static bool revised=false, exactMode=false;
+static int burrowFrames(int id,bool emerge){switch(id){case 286:return 28;case 287:return 30;case 288:return 26;case 289:return 31;case 290:return 29;case 291:return 31;case 292:return emerge?35:40;case 293:return 32;case 294:return 34;case 305:return 27;case 306:return 25;case 427:return 24;case 429:return 34;default:return 31;}}
 struct Sim {
  const Stage&r;const Plan&p;const int limit,stress;bool trace;int seed;unsigned state;bool noRear=false;
  bool guarded=false;
@@ -333,7 +334,7 @@ struct Sim {
  }
  bool close(const Actor&a)const{
  auto*s=a.d->s;float d=(basepos(a)-a.pos)*a.dir;
- if(d<=s[5]&&!(a.d->enemy&&r.enemybase&&a.base)){
+ if(exactMode){float touch=(s[45]>0&&s[44]>s[5])?float(s[44]):float(s[5]);if(d<=touch&&!(a.d->enemy&&r.enemybase&&a.base))return true;}else if(d<=s[5]&&!(a.d->enemy&&r.enemybase&&a.base)){
   if(!s[45]||s[44]<=0||d<=s[44]||s[45]<0)return true;
  }
  for(auto&b:act)if(a.dir!=b.dir&&canAttack(a,b)){
@@ -357,7 +358,7 @@ struct Sim {
   }
   if(a.dig){
    if(a.remain<0||(basepos(a)-a.pos)*a.dir<=s[5]){
-    a.dig=0;a.emerging=31;if(firstRise<0)firstRise=frame;log("surface",a.d->id,a.serial,a.pos);
+    a.dig=0;a.emerging=exactMode?burrowFrames(a.d->id,true):31;if(firstRise<0)firstRise=frame;log("surface",a.d->id,a.serial,a.pos);
    }else{
     float delta=a.slow?.25f:s[2]*.5f;
     a.pos+=a.dir*delta;a.remain-=delta;return;
@@ -503,7 +504,7 @@ struct Sim {
     if(s[52]){b.down=0;b.revive=0;b.kb=1;b.zk=true;log("purge",d.id,b.serial);}
     continue;
    }
-   int hit=damage(d,b,raw,flags,0,cursed,a.serial);
+   int tflags=flags;if(exactMode&&proc){tflags=fflags(d);if(cursed&&d.enemy)tflags&=15;if(stress==24&&!d.enemy)tflags&=~16;}int hit=damage(d,b,raw,tflags,0,cursed,a.serial);
    if(p.decor>=0&&hit){
     float dist=(b.pos-a.pos)*dir;
     if(!d.enemy&&!ld&&dist<0)res.rear++;
@@ -541,7 +542,7 @@ struct Sim {
     if(t>=(stress==38?12:15)+20*f.val){f.kind=0;continue;}
     lo=-250;hi=125;if((t-(stress==38?12:15))%20==0)f.hit.clear();
    }else{
-    int pre=stress==98||stress==5||stress==55?12:stress==97||stress==3||stress==56?10:11;
+    int pre=exactMode?10:(stress==98||stress==5||stress==55?12:stress==97||stress==3||stress==56?10:11);
     if(t<pre)continue;
     if(t>pre+(revised?15:stress==23||stress==42?0:stress==7?9:stress==57?15:14)){f.kind=0;continue;}
     int z=f.val;
@@ -575,7 +576,7 @@ struct Sim {
      if(!ok)return;
     }
     if(!a.stun&&(!a.cool||(revised&&a.burrows))&&a.hitsLeft!=0){
-     if(a.burrows&&abs(basepos(a)-a.pos)>s[5]){log("dig",a.d->id,a.serial,a.pos);if(p.decor>=0)a.diving=31;else a.dig=(stress==89?55:stress==90?18:35)+max(0,d.ex[1])/max(1,s[2]*2);if(a.burrows>0)a.burrows--;return;}
+     if(a.burrows&&abs(basepos(a)-a.pos)>s[5]){log("dig",a.d->id,a.serial,a.pos);if(p.decor>=0)a.diving=exactMode?burrowFrames(a.d->id,false):31;else a.dig=(stress==89?55:stress==90?18:35)+max(0,d.ex[1])/max(1,s[2]*2);if(a.burrows>0)a.burrows--;return;}
      a.wind=1;if(a.dir>0&&enemyWind<0&&a.d->id!=23)enemyWind=frame;
     }
    }else a.walking=1;
@@ -585,7 +586,7 @@ struct Sim {
    if(a.atk[1]&&a.wind==s[61])strike(a,1);
    if(a.atk[2]&&a.wind==s[62])strike(a,2);
    int last=a.atk[2]?s[62]:a.atk[1]?s[61]:s[13];
-   if(a.wind==last){if(a.hitsLeft>0)a.hitsLeft--;a.cool=max(0,s[4]*2+((stress==19||stress==39)&&s[4]?1:0));}
+   if(a.wind==last){if(a.hitsLeft>0)a.hitsLeft--;a.cool=exactMode?(s[4]>0?max(0,s[4]*2-1):0):max(0,s[4]*2+((stress==19||stress==39)&&s[4]?1:0));}
    if(++a.wind>d.anim){
     a.wind=0;
     if(a.glass&&(!revised||a.hitsLeft<=0)){a.hp=0;a.alive=false;a.kb=1;}
@@ -722,8 +723,8 @@ void show(const Stage&r,const Plan&p,const Results&res,int sd,int stress,ostream
 int main(int argc,char**argv){
  read();if(argc<2)return 1;string kind=argv[1];int tf=argc>2?atoi(argv[2]):5400;
  auto &wall=units[3599];wall.id=3599;wall.s[0]=14;wall.s[1]=1;wall.s[43]=1;wall.s[56]=1;
- revised=kind.rfind("jan-",0)==0;
- bool eq=revised||kind.rfind("gear-",0)==0;if(eq)kind=kind.substr(revised?4:5);
+ exactMode=kind.rfind("exact-",0)==0;revised=exactMode||kind.rfind("jan-",0)==0;
+ bool eq=revised||kind.rfind("gear-",0)==0;if(eq)kind=kind.substr(exactMode?6:revised?4:5);
  if(eq)for(int k:{48,49,50,51,75})wall.s[k]=1;
  if(kind=="film"||kind=="events"||kind=="study"||kind=="review"){
   struct Task{int i;Plan p;int sd,z;};vector<Task> jobs;
