@@ -30,3 +30,6 @@ ln -s compute model
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-6}"
 python3 "$r/bcuprobe.py"
 python3 "$r/bcu_trials.py"
+if [[ "${NGC_FRONTIER:-0}" == 1 ]]; then
+  python3 "$r/verify_frontier.py" --model ./compute --full
+fi

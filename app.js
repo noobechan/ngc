@@ -56,7 +56,7 @@ function nav(){
  const labels=[[tr('갱신 후보','更新候補'),'grid','candidates'],[tr('전체 기록','全記録'),'list','records'],[tr('현재 일정','開催中'),'cal','calendar'],[tr('보관함','保存済み'),'bookmark','saved']];
  $('top').innerHTML=act('home',`<img src="${$('loader').querySelector('img').src}" alt="">${tr('기캐플 모의전','無課金 模擬戦')}`,'brand')+`<nav class="nav">${labels.map(([s,i,p])=>act('page',icon(i)+s,'',p,`aria-current="${p===state.page}"`)).join('')}</nav><div class="icons">${seg('lang',[['kr','KR'],['ja','JP'],['en','EN']],en?'en':jp?'ja':'kr','seg lang')}${ico('theme',document.documentElement.dataset.theme==='dark'?'sun':'moon',tr('테마 전환','テーマ切替'))}${ico('info','info',tr('자료 안내','データについて'))}</div>`;
  document.documentElement.lang=en?'en':jp?'ja':'ko';document.title=tr('기캐플 모의전','無課金 模擬戦')+' · NGC';
- $('foot').innerHTML=act('info',tr('검증 기준과 출처','検証条件・出典'),'textbtn')+`<a href="https://noobechan.github.io/nogacha/" target="_blank" rel="noopener">Nogacha ↗</a><a href="https://github.com/noobechan/ngc" target="_blank" rel="noopener">GitHub ↗</a>`+act('licenses',tr('라이선스','ライセンス'),'textbtn');
+ $('foot').innerHTML=`<a href="frontier.html">${tr('추가 공략 분석','追加の検証','Strategy tests')}</a><a href="studio.html">${tr('녹화 편집','録画の編集','Video editor')}</a>`+act('info',tr('검증 기준과 출처','検証条件・出典'),'textbtn')+`<a href="https://noobechan.github.io/nogacha/" target="_blank" rel="noopener">Nogacha ↗</a><a href="https://github.com/noobechan/ngc" target="_blank" rel="noopener">GitHub ↗</a>`+act('licenses',tr('라이선스','ライセンス'),'textbtn');
  $('toTop').innerHTML=icon('up');$('toTop').setAttribute('aria-label',tr('맨 위로','トップへ','Back to top'))
 }
 function seg(a,rows,sel,cl='tabs'){return `<div class="${cl}">${rows.map(([v,s])=>act(a,s,(cl==='tabs'?'pill':'')+(sel===v?' on':''),v,`aria-pressed="${sel===v}"`)).join('')}</div>`}
@@ -354,6 +354,8 @@ function detail(id,tab='guide',choice=0,play=false){
  recent=[id,...recent.filter(q=>q!==id)].slice(0,50);save('recent',recent);
  let tabs=c?seg('view',[['guide',tr('공략','攻略')],...(replayChoices(c).length?[['replay',tr('재생','再生')]]:[]),['atlas',tr('상성','相性')],['compare',tr('덱 비교','編成比較')],['tests',tr('타이밍','タイミング')],['runs',tr('시나리오','シナリオ')]],view):seg('view',[['guide',tr('기록','記録')],['atlas',tr('상성','相性')]],view);
  let body=view==='atlas'?atlasPanel(t,c):!c?baseline(t):view==='guide'?fixed(t,c):view==='replay'?practicePanel(c,choice):view==='tests'?percentBox(c.r[0])+equipmentPanel(c)+(D.focus[c.id]?fold(tr('이전 모형의 타이밍','旧モデルのタイミング'),stratGrid(c)):'')+stressBox(c)+tests(t,c):view==='compare'?compare(t,c):archivePanel(c);
+ const study={'真レ-160-1':'manual','真レ-202-1':'long','真レ-180-1':'book','塔-170-0':'second','真レ-43-1':'hill','真レ-135-2':'gravity','真レ-88-1':'porch'}[t[0]];
+ if(study&&view==='guide'&&t[6]>(study==='book'?2:1))body='<a class="btn" href="frontier.html#'+study+'">'+tr('추가 공략 분석 · 조작표','追加検証・操作表','Strategy tests and timing')+' ↗</a>'+body;
  shell(stage(t)+' '+crown(t),body,cat(t)+' · '+map(t),tabs,star(id));
  if(view==='tests'&&$('frame'))frameLabel(+$('frame').value);
  if(view==='runs'&&c.nv&&!c.r[0].pre)archive(c);if(view==='replay'){paintClock();openBattle(replay,play)}
