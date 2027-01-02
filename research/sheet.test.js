@@ -3,7 +3,7 @@ vm.runInNewContext(fs.readFileSync(__dirname+'/../data/sheet.js','utf8'),{NGC:d}
 const local={};global.localStorage={getItem:k=>local[k],setItem:(k,v)=>local[k]=v};
 const s=api.start(d),catalog=Object.values(d.C);
 assert.equal(d.T.length,781);assert.equal(s.info.closed.length,33);assert.equal(s.info.cut,7);
-assert.equal(d.T.filter(t=>t.changed).length,37);
+assert.equal(d.T.filter(t=>t.changed).length,38);
 assert.equal(new Set(catalog.filter(x=>!x.done).map(x=>x.k)).size,37);
 assert.equal(catalog.filter(x=>!x.done).length,206);
 for(let t of d.T)if(t.changed){assert.equal(t[10].length,t[6]);assert(t[10].every(x=>x>=0))}

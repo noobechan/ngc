@@ -64,8 +64,9 @@ def produce():
  for i,job in enumerate(jobs):
   capture(job,'jan')
   if i%20==0:print('recorded',i,flush=True)
-def package():
+def package(audit=None):
  rows=read('yscores.json');jobs=read('yjobs.json');links=read('ylinks.json')
+ if audit:jobs+=audit["extraJobs"]
  facts={k:{} for k in ['files','notes','damage','observations','twins']};arc={};mass=0;num=200;frames=0
  for p in D.glob('field2??.js'):p.unlink()
  part={}
@@ -92,19 +93,25 @@ def package():
    a=z if z['w']else examples[id]
    x=a['x'];p=a['p']
    arc[id]=[[p[:5]+[a['w'],a['n'],10 if z['w']else 11,x[1],x[0]]+x[2:8]+[x[-1]]+p[5:]],[]]
- old=read('probe-gear.json');new=read('probe-jan.json');more=read('refhits.json')
- controls={k:[old[k][1],z[1],sum(len(v)for i,v in more.items()if groupid(i)==k),S[k]['ids']]for k,z in new.items()}
- # New search leads with a real HP trace. Keep separate from any observed win, never attach a rate.
- near={};seen={groupid(i) for i,v in rows.items()if v['w']or i in examples}
- for n in ('wide','deep','sweep','refine','branch','adapt','transfer','sp'):
-  for k,ls in read(n+'near.json').items():
-   if k in paired or k in seen or st[k][0][11]==2:continue
-   for h,p,seed in ls:
-    if h>read_meta[k][2]*.55 or k in near and near[k][0]<=h or len(p[0].split(','))>=S[k]['n']:continue
-    near[k]=[h,p,seed]
+ if audit:
+  controls=audit['controls'];near=audit['near']
+ else:
+  old=read('probe-gear.json');new=read('probe-jan.json');more=read('refhits.json')
+  controls={k:[old[k][1],z[1],sum(len(v)for i,v in more.items()if groupid(i)==k),S[k]['ids']]for k,z in new.items()}
+  # New search leads with a real HP trace. Keep separate from any observed win, never attach a rate.
+  near={};seen={groupid(i) for i,v in rows.items()if v['w']or i in examples}
+  for n in ('wide','deep','sweep','refine','branch','adapt','transfer','sp'):
+   for k,ls in read(n+'near.json').items():
+    if k in paired or k in seen or st[k][0][11]==2:continue
+    for h,p,seed in ls:
+     if h>read_meta[k][2]*.55 or k in near and near[k][0]<=h or len(p[0].split(','))>=S[k]['n']:continue
+     near[k]=[h,p,seed]
  profiles=read('profile.json')
- totals={k:int(n)for path in ['search2.log','sp.log']for line in Path(path).read_text().splitlines()if line.startswith('complete ')for _,k,n,*rest in [line.split()]}
+ totals=audit["totals"] if audit else {k:int(n)for path in ['search2.log','sp.log']for line in Path(path).read_text().splitlines()if line.startswith('complete ')for _,k,n,*rest in [line.split()]}
  extra=dict(rows=rows,front=read('front.json'),examples=examples,profile=profiles,controls=controls,near=near,totals=totals,joint=read('jointstat.json'),frames=frames)
+ if audit:
+  extra['audit']=audit['details']
+  extra['model']='flow'
  for file,var,obj in [('run25','parts[25]',arc),('year','year',extra),('tracks','tracks',facts)]:
   (D/(file+'.js')).write_text('NGC.'+var+'='+pack(obj)+';\n')
  print('fields',num-199,'runs',len(facts['files']),'pairs',len(facts['twins']),'frames',frames,'near',len(near),flush=True)

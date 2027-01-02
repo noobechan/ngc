@@ -487,3 +487,38 @@ html[lang=en] :is(.dialogbox,.card,.slot,.featureBar){word-break:normal}
  html[lang=en] .nav button{font-size:12px;gap:3px}html[lang=en] .nav svg{width:15px}
  .yearStats>div{padding:9px 6px}.yearStats small{font-size:11px}.spawnLine{font-size:13px}.spawnLine small{font-size:11px}
 }
+
+/* Paired replay review and local video alignment */
+.refTop,.refCard,.refStats,.filmCompare{min-width:0;line-height:1.55}
+.refTop p,.refStats p,.filmCompare p{margin:9px 0;font-size:13px}
+.refTop .yearStats,.refStats .aHP{margin-top:7px}
+.refFilters{margin:16px 0 12px}
+.refFilters .tabs,.refActions,.refHead{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.refFilters .tabs{width:auto;height:auto;overflow:visible}
+.refFilters button{flex:none;white-space:nowrap}
+.refGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:11px}
+.refCard,.filmCompare{border:1px solid var(--line);border-radius:18px;padding:15px;background:var(--bg);box-shadow:var(--shadow)}
+.refCard{display:flex;flex-direction:column;gap:9px}
+.refCard .row{align-items:flex-start;gap:8px}
+.refCard small,.refStats small,.aHP span{color:var(--muted)}
+.refCard h3{font-size:16px;margin:1px 0;line-height:1.34;overflow-wrap:anywhere}
+.refCard strong{flex-shrink:0;padding:4px 9px;border-radius:10px;background:var(--soft);font-size:11px;color:var(--muted)}
+.refCard.ok strong{background:var(--mint);color:var(--green)}
+.refCard.rear strong{background:var(--amber);color:var(--warn)}
+.refCard.base strong{background:var(--idea);color:var(--link)}
+.aHP{display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:6px;flex-wrap:wrap}
+.aHP b{font-variant-numeric:tabular-nums}
+.aBar{overflow:hidden;background:var(--soft);height:6px;border-radius:4px}
+.aBar i{display:block;height:100%;background:var(--muted);border-radius:4px}
+.refActions,.refHead{justify-content:space-between;margin-top:10px}
+.refCard .refActions{margin-top:auto;padding-top:8px}
+.refActions button,.refHead button{min-height:36px}
+.refHead{margin:0 0 12px}
+.filmCompare{grid-column:1/-1;margin:8px 0;font-size:13px}
+.filmCompare summary{cursor:pointer;font-weight:800;color:var(--link)}
+#localClip{width:100%;font-size:13px}
+#localClip::file-selector-button{background:var(--soft);color:var(--ink);border:none;border-radius:10px;padding:10px 16px;margin-right:10px;font-weight:700;cursor:pointer}
+#localVideo{display:block;width:100%;max-height:48vh;margin-top:13px;background:#101522;border-radius:10px}
+@media(max-width:470px){.refCard,.filmCompare{padding:12px}.refFilters .pill{font-size:12px;padding:7px 10px}.refCard h3{font-size:15px}}
+
+.sharedHint{line-height:1.55;margin:8px 0 6px}.aHP b{flex-shrink:0}

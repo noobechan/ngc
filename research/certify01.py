@@ -11,6 +11,7 @@ with tempfile.TemporaryDirectory()as work:
  opts=['-O3'] if '--all'in sys.argv else ['-O1','-fsanitize=undefined','-fno-sanitize-recover=all']
  subprocess.run(['g++','-std=c++17','-fopenmp',*opts,str(P/'measure.cpp'),'-o','model'],check=True)
  def run(cmd,tf=30000,mode='jan-study'):
+  if Y.get("model")=="flow":mode=mode.replace("jan-","flow-")
   z=subprocess.run(['./model',mode,str(tf)],input=''.join(cmd),text=True,capture_output=True,env=dict(os.environ,OMP_NUM_THREADS='6'))
   assert z.returncode==0,z.stderr[:1200]
   return z.stdout.splitlines()
@@ -28,6 +29,8 @@ with tempfile.TemporaryDirectory()as work:
    a=o['y'];probes.append(entry(k,p,*a[:2]));outcomes.append((a,0))
  for id,o in Y['examples'].items():
   probes.append(entry(id.split('|')[0],o['p'],o['seed'],o['reg']));outcomes.append((o['x'],1))
+ for k,o in Y.get("audit",{}).get("reference",{}).items():
+  probes.append(entry(k,o['p'],o['sd'],71));outcomes.append((o['x'],int(o['w']>0)))
  vals=run(probes)
  for (x,v),line in zip(outcomes,vals):
   a=list(map(int,line.split()));assert [a[0],a[1],a[2],a[3],a[4]]==[v,x[2],x[3],x[8],x[7]],(x,a)

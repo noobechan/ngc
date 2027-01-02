@@ -27,7 +27,7 @@ const act=v=>v[1]==='U'?name(v[2],-1)+' 출격':v[1]==='fire'?'대포 발사':v[
    label('NGC    /    기캐플 모의전     +     연속강림',35,37,22,teal);
    label('실기 미확인   ·   2–6배속',990,37,21,muted,'right');
    label('왕비와 성자   '+(n?'02   뒷판':'01   앞판'),35,98,41);
-   label('5 / 3,000쌍',990,97,32,gold,'right');
+   label(o.w+' / '+o.n.toLocaleString('en-US')+'쌍',990,97,32,gold,'right');
    label('꼬맹이 고양이 섬   +   각성의 고양이 무트',35,151,24,muted);
    label('seed  '+id,990,151,22,muted,'right');
    const cue=f>=s.end?n?'같은 편성으로 두 전투 통과':'앞판 통과    ·    같은 편성으로 뒷판 진입':last&&f-last[0]<38?act(last):next?'다음   '+act(next)+'   −'+((next[0]-f)/30).toFixed(1)+'초':'적 성 공략';

@@ -124,6 +124,8 @@ function stopClock(){
  if(replay)replay.live=false
 }
 function replayChoices(c){
+ if(c.reference){const o=c.r[0];return [{o,x:o.x,p:o.p,loss:!o.w,i:0,label:tr('실전 덱 · 모의전','実績編成の試行','Reference run')}]}
+
  const list=[],main=c.r[0],ex=D.year.examples[c.id];
  if(main.pre){
   if(!main.w||main.holdout==='checks')return [];
@@ -157,14 +159,14 @@ function practicePanel(c,choice=0){
  const list=replayChoices(c),entry=list[choice]; if(!entry)return '';
  const {x,p,o,label,explore,loss}=entry, [actions,events]=D.drills[x[0]];
  const actionList=[...actions,[x[2],loss?'loss':'end',0]];
- replay={c,choice,x,p,loss,actions,events,actionList,end:x[2],f:0,live:false,idx:-1,ei:-1,expanded:false};
+ replay={c,choice,x,p,loss,stageKey:o.pre&&p===o.pre?o.first:c.k,actions,events,actionList,end:x[2],f:0,live:false,idx:-1,ei:-1,expanded:false};
  const button=(a,key,s)=>ico(a,key,s);
  const end=x[2],units=ids(p[0]);
  const marks=actions.map(([f,op,i])=>'<i class="'+(op==='U'?'c'+units.indexOf(i):'other')+'" style="left:'+100*f/end+'%"></i>').join('');
- const mode=explore?tr('탐색에서만 승리 · 재시험 0승','探索のみ成功・再試験は0勝'):stat(o.w,o.n)+' · '+cond(x[1]);
+ const mode=c.reference?tr('탐색 승리 / 시행 ','探索勝利 / 試行 ','Search wins / trials ')+frac(o.w,o.n):explore?tr('탐색에서만 승리 · 재시험 0승','探索のみ成功・再試験は0勝'):stat(o.w,o.n)+' · '+cond(x[1]);
  const option=list.length<2?'<b>'+label+'</b>':select('replayPick',tr('전투 선택','戦闘例'),list.map((e,i)=>[i,e.label+(e.explore||e.loss?'':' · '+pc(e.o.w,e.o.n))+' · '+tr('첫 출격 ','初生産 ')+sec(e.x[4])]),choice);
  return ((!o.version)?'<div class="caution">'+tr('이전 모형의 기록입니다. 수정된 승률에서는 제외했습니다.','旧モデルの記録です。修正後の勝率には含みません。')+'</div>':o.alt?'<div class="caution">'+tr('일반 공격의 후방 타격 제외 · 별도 시험','通常後方なし・別試験')+'</div>':o.holdout?'<div class="caution">'+reason(o)+'</div>':'')+'<div class="pickrow">'+option+'<span>'+mode+'</span></div>'+
- fieldPane(x[0])+tracePanel()+'<section class="theatre"><div class="playhead"><div><span class="sub">'+tr('경과 시간','経過時間')+'</span><strong id="playclock" class="digit">00:00.00</strong></div><div class="remaining"><small id="nowframe"></small><b class="digit" id="totalClock">/ '+clockTime(end)+'</b></div></div>'+
+ fieldPane(x[0])+tracePanel()+filmTools()+'<section class="theatre"><div class="playhead"><div><span class="sub">'+tr('경과 시간','経過時間')+'</span><strong id="playclock" class="digit">00:00.00</strong></div><div class="remaining"><small id="nowframe"></small><b class="digit" id="totalClock">/ '+clockTime(end)+'</b></div></div>'+
  '<div class="nextcue"><div id="cueNext"></div><strong id="countdown" class="digit"></strong></div><div class="cueEvents" id="scene"></div>'+
  '<div class="rail">'+marks+'<b id="playline"></b></div><input type="range" id="scrub" min="0" max="'+end+'" step="1" value="0" aria-label="'+tr('재생 위치','再生位置')+'">'+
  '<div class="transport">'+button('rewind','reset',tr('처음','最初'))+button('prevCue','prev',tr('이전 조작','前の操作'))+act('runClock',icon('play')+tr('재생','再生'),'run','','id="runClock"')+button('nextCue','next',tr('다음 조작','次の操作'))+select('speed',tr('재생 속도','速度'),[.5,1,2,4,8,16].map(i=>[i,i+'×']),rate)+'</div></section>'+
@@ -181,7 +183,7 @@ function practicePanel(c,choice=0){
  fold(tr('전체 조작','すべての操作')+' · '+actions.length,actions.map(v=>act('seek','<span class="digit">'+clockTime(v[0])+'</span><b>'+actionName(v)+'</b><small>'+fmt(v[3])+tr('원','円')+'</small>','seekRow',v[0])).join(''))
 }
 function paintClock(){
- const q=replay;if(!q||!$('scrub'))return;drawBattle(q);
+ const q=replay;if(!q||!$('scrub'))return;drawBattle(q);syncFilm(q);
  const f=Math.max(0,Math.min(q.x[2],Math.floor(q.f))),i=firstAfter(q.actions,f),e=firstAfter(q.events,f);
  const current=i>0&&f<q.x[2]&&f-q.actions[i-1][0]<12&&q.actionList[i][0]-f>3;
  const pos=current?i-1:i,next=q.actionList[pos],d=next[0]-f;
@@ -205,7 +207,7 @@ function setLive(on){
  const q=replay;if(!q)return;stopClock();
  const b=$('runClock');if(!b)return;
  b.innerHTML=icon(on?'pause':'play')+(on?tr('정지','停止'):tr('재생','再生'));
- if(!on)return;
+ if(!on){syncFilm(q,true);return}
  if(q.f>=q.end)q.f=0;
  q.live=true;let last=performance.now();
  function advance(ms){

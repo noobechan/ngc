@@ -1,0 +1,22 @@
+name: Build the January 2 NGC download
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/package-20270102.yml']
+permissions:
+  contents: write
+jobs:
+  package:
+    if: github.event.before == 'eb927f7132da5e4f57a2b5c6529b78522b020d22'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild and verify the tested offline bundle
+        run: |
+          python3 build.py
+          test "$(git hash-object ngc.html)" = 0015a91b94cd878c24fc7c50b1d028a3577b94f6
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ngc.html
+          git commit -m "Publish verified single-file NGC for January 2"
+          git push

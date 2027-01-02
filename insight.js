@@ -35,10 +35,22 @@ function cannonRule(p){
  return gunName(ty)+' Lv.'+(full?'30':'10')+' · '+(t<700?tr('적 성 첫 타 +','城初撃 +'):tr('시작 +','開始 +'))+t+'F'+tr('부터 충전마다 · 최소 ','から充電ごと · 最短 ')+sec(full?1501:951)
 }
 function sniperRule(p){
- if(!p[5])return tr('사용 안 함','なし');
+ if(!(p[4]&1)||!p[5])return tr('사용 안 함','なし','Off');
+ if(p[6]>=1000000){
+  const gaps=[0,1,2].map(i=>2*(Math.floor((p[6]-1000000)/256**i)%256));
+  return sniperRule([...p.slice(0,6),0,...p.slice(7)])+tr(' · 1~3번째 발사 뒤 대기 ',' · 1〜3発後の待機 ',' · Holds after shots 1–3 ')+gaps.join(' / ')+'F'
+ }
  return (p[5]===300?tr('시작부터 켬','開始からON'):tr('295F에 끄고 ','295FでOFF、')+(p[5]-5)+tr('F에 다시 켬','FにON'))+(p[6]?tr(' · 이후 매번 충전 직전 ',' · 以降は充電前に ')+p[6]+tr('F씩 보류','F保留'):'')
 }
 function tactic(p){
+ if(p[1]>=1000000){
+  const v=p[1]-1000000,gap=v%4096,early=(v>>12)&127,late=(v>>19)&127,starter=(v>>26)&7;
+  const cues=tr('생산 허용|적 성 첫 타|첫 처치금|첫 아군 피격|첫 스냥이퍼 명중|아군 공격 준비|대포 충전|보스 충격','生産解禁|敵城初撃|初撃破金|初被弾|初スニャイパー命中|攻撃準備|砲充填|ボス衝撃波','Production ready|First base hit|First bounty|First damage taken|First sniper hit|Attack windup|Cannon charged|Boss shockwave').split('|');
+  const delay=tr('재생산 추가 대기 ','再生産の追加待機 ','Extra cooldown ');
+  if(ids(p[0]).length===1)return delay+2*late+'F';
+  return tr('마지막 칸 · ','最終枠 · ','Last slot · ')+cues[starter]+(starter===6?' −':' +')+gap+'F · '+(early===127?tr('마지막 칸 전까지 나머지는 한 번씩 · ','最終枠の前は他を1回ずつ · ','Others once until last slot · '):'')+delay+2*early+'F → '+2*late+'F '+tr('(적 성 접촉 후)','(敵城接触後)','(after base contact)')
+ }
+
  const op=Math.floor(p[1]/10000),t=p[1]%10000;
  return ({
  87:tr('첫 적 히트백 +','敵の初KB +','First enemy knockback +')+t+tr('F에 마지막 칸','Fで最後の枠'),
@@ -149,7 +161,7 @@ async function loadBattle(seed){
  const n=D.study.files[seed];if(n==null)throw Error('missing track');
  if(!D.fields[seed]){
   if(!viewLoads[n])viewLoads[n]=new Promise((resolve,reject)=>{
-    const el=document.createElement('script');el.src='data/field'+n+'.js?v=20270101c';
+    const el=document.createElement('script');el.src='data/field'+n+'.js?v=20270102b';
     el.onload=resolve;el.onerror=()=>{delete viewLoads[n];reject(Error('missing file'))};document.head.appendChild(el)
   });
   await viewLoads[n]
@@ -207,7 +219,7 @@ function drawBattle(q,force=false){
  next?tr('다음  ','次  ')+actionName(next)+'  ·  '+((next[0]-f)/30).toFixed(2)+'s':tr('전선 확인','前線を確認');
  const effect=d.motion[NGCField.after(d.motion,f)-1];
  if(effect&&f-effect[0]<20)cue=actionName(effect);
- const stageKey=q.stageKey||active?.k;const settings={jp,en,name:shortName,role:roleClass,bg:D.gates[stageKey]?.[14]||0,pics:D.pics,...opts};
+ const stageKey=q.stageKey||active?.k;const settings={jp,en,name:shortName,role:roleClass,bg:D.gates[stageKey]?.[14]||0,pics:null,...opts};
  if(q.twin){
    const [tag,t]=q.twinMeta;
    NGCField.render($('twinCanvas').getContext('2d'),q.twin,time,{...settings,select:0,cue:tr('변경 · ','変更 · ')+alternateLabel(tag)+(time<t?' −'+((t-time)/30).toFixed(2)+'s':'')});
@@ -222,6 +234,11 @@ function drawBattle(q,force=false){
   if(q.text!==text){$('readActor').innerHTML=text;q.text=text}
  }
 }
+function comparisonTrack(seed,meta){
+ // The older rear-hit experiments used r-prefixed keys. Current counterfactuals all use b.
+ const key=(meta[0]==='rear'&&D.kit.alt.twins[seed]===meta?'r':'b')+seed;
+ return D.study.files[key]!=null?key:(key[0]==='r'?'b':'r')+seed
+}
 async function toggleTwin(q,other=false){
  if(!q)return;
  const btn=$('pairButton'),pane=$('twinArea'),tip=$('twNote'),m=other?D.study.twins[q.x[0]]:twinFor(q.x[0]);
@@ -231,7 +248,7 @@ async function toggleTwin(q,other=false){
  if(open){
   btn.disabled=true;btn.querySelector('b').textContent=tr('불러오는 중','読込中');
   try{
-    const d=await loadBattle((m[0]==='rear'?'r':'b')+q.x[0]);if(q!==replay||$('pairButton')!==btn)return;
+    const d=await loadBattle(comparisonTrack(q.x[0],m));if(q!==replay||$('pairButton')!==btn)return;
     q.twin=d;q.twinMeta=m;pane.innerHTML='<canvas width="1280" height="720" id="twinCanvas" aria-label="'+tr('조작을 바꾼 판','操作変更例')+'"></canvas>';
     pane.firstChild.onclick=()=>setLive(!q.live);
     tip.innerHTML='<div>'+(m[0]==='rear'?tr('같은 난수에서 아군의 일반 공격이 뒤쪽 적에게 주는 직격 피해만 제외한 비교입니다.','同じシードで味方の通常攻撃の後方命中を除いた比較です。'):tr('같은 초기 난수에서 장비나 조작 한 가지만 변경했습니다. 이후 난수 순서는 달라질 수 있습니다.','同一シードで装備か操作を1つ変更。以降の乱数順は変わり得ます。'))+'</div>'+act('seek',clockTime(m[1])+' · '+tr('갈림길 2초 전으로','分岐の2秒前へ'),'branchBtn',Math.max(0,m[1]-60))

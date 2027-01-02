@@ -14,9 +14,9 @@
   int due=raw<700?firstgate+when:when;
   if((!shotFrame&&(raw>=700||firstgate)&&frame>=max(charge-advanceCharge,due))||
      (shotFrame&&frame>=shotFrame+charge-advanceCharge)){
-    float left=mybase,right=enemybase;bool found=false;
+    float left=mybase,right=flow?max(800.f,enemybase):enemybase;bool found=false;
     for(auto&v:act){
-     if(v.dir<0&&v.alive)left=min(left,v.pos);
+     if(v.dir<0&&(v.alive||(flow&&v.kb)))left=min(left,v.pos);
      if(v.dir>0&&!v.del&&v.d->id!=23&&!v.base){
        if(!eq?!v.down:!v.dig)right=max(right,v.pos);
        if(v.target()||v.dig||(eq&&type==1&&v.down))found=true;
@@ -30,7 +30,7 @@
   int age=frame-shotFrame;
   if(type==4){
     if(age==1&&(!eq||cnt[0]<r.ucap)){
-      add(units[3599],aimX+100,10000,10000);
+      add(units[3599],flow?int(aimX+100):aimX+100,10000,10000);
       auto &v=act.back();v.hp=v.mx=g.wallHp;v.expire=frame+g.wallTime;v.walking=false;
       log("wall",v.serial,v.hp,int(v.pos));
     }

@@ -57,7 +57,7 @@ function nav(){
  $('top').innerHTML=act('home',`<img src="${$('loader').querySelector('img').src}" alt="">${tr('기캐플 모의전','無課金 模擬戦')}`,'brand')+`<nav class="nav">${labels.map(([s,i,p])=>act('page',icon(i)+s,'',p,`aria-current="${p===state.page}"`)).join('')}</nav><div class="icons">${seg('lang',[['kr','KR'],['ja','JP'],['en','EN']],en?'en':jp?'ja':'kr','seg lang')}${ico('theme',document.documentElement.dataset.theme==='dark'?'sun':'moon',tr('테마 전환','テーマ切替'))}${ico('info','info',tr('자료 안내','データについて'))}</div>`;
  document.documentElement.lang=en?'en':jp?'ja':'ko';document.title=tr('기캐플 모의전','無課金 模擬戦')+' · NGC';
  $('foot').innerHTML=act('info',tr('검증 기준과 출처','検証条件・出典'),'textbtn')+`<a href="https://noobechan.github.io/nogacha/" target="_blank" rel="noopener">Nogacha ↗</a><a href="https://github.com/noobechan/ngc" target="_blank" rel="noopener">GitHub ↗</a>`+act('licenses',tr('라이선스','ライセンス'),'textbtn');
- $('toTop').innerHTML=icon('up')
+ $('toTop').innerHTML=icon('up');$('toTop').setAttribute('aria-label',tr('맨 위로','トップへ','Back to top'))
 }
 function seg(a,rows,sel,cl='tabs'){return `<div class="${cl}">${rows.map(([v,s])=>act(a,s,(cl==='tabs'?'pill':'')+(sel===v?' on':''),v,`aria-pressed="${sel===v}"`)).join('')}</div>`}
 function select(k,title,rows,val=state[k]){return `<div class="select"><select aria-label="${title}" data-field="${k}">${rows.map(([v,s])=>`<option value="${esc(v)}" ${String(val)===String(v)?'selected':''}>${esc(s)}</option>`).join('')}</select>${icon('down')}</div>`}
@@ -101,10 +101,12 @@ function matchCand(t,c){
  if(s.to&&s.to!=us.length||s.way&&classify(t,us)!==s.way)return false;
  if(s.noOrb&&(p?p[3]!==0:/강화|비용 감소|캐시백|재생산/.test(t[26]))||s.noSnip&&(p?p[4]&1:t[26].includes('스냥이퍼 켬')))return false;
  if(c&&s.page==='candidates'&&!s.outcome&&!s.q&&c.r[0].holdout)return false;
- if(c&&c.r[0].holdout&&['yes','rare','solo','video','fresh','control','paired'].includes(s.outcome))return false;
+ if(c&&c.r[0].holdout&&['yes','rare','solo','video','fresh','control','paired','matched'].includes(s.outcome))return false;
  if(s.q){let q=slug(searchIndex[t[0]]+' '+(c?.search||us.map(uid).join(' ')));if(!s.q.split(/\s+/).every(w=>q.includes(slug(w))))return false}
  if(isSaved()&&!bookmarks.has(c?.id||t[0])&&!(t.done&&[...bookmarks].some(id=>D.C[id]?.k===t[0])))return false;
  switch(s.outcome){
+ case 'expanded':return !!c&&D.year.expanded.includes(c.id);
+ case 'matched':return !!(c&&D.cross?.[c.id]?.clean);
  case 'paired':return c&&!!c.r[0].rounds?.length;
  case 'explore':return !!D.year.examples[c?.id];
  case 'held':return !!c?.r[0].holdout;
@@ -167,7 +169,7 @@ function render(again=true){
  if(again)nmax=24;
  result=compute();
  let ct=new Set(result.map(a=>a.t[0])).size,nd=state.perDeck&&!isRec()&&!isCal()?result.length:result.reduce((n,a)=>n+a.cs.length,0);
- const tabs=isCal()?[['',tr('전체','全て')],...(calendarView==='now'?[['limited',tr('기간 한정','期間限定')]]:[]),['yes',tr('재시험 성공','再試験で勝利')]]:isSaved()?[['',tr('저장됨','保存済み')],['yes',tr('재시험 성공','再試験で勝利')]]:[...(isRec()?[['',tr('전체','すべて')]]:[['',state.q?tr('검색','検索'):tr('재현 후보','再現候補')],['paired',tr('연속 성공','連勝','Paired wins')],['explore',tr('탐색만 성공','探索のみ')],['held',tr('재검토','要検証')],['alt',tr('후방 제외 대안','後方なし別案')],['all',tr('전체','すべて')]]),['fresh',tr('신규','新着')],['control',tr('두 판 비교','2戦比較')],['video',tr('전투 영상','戦闘映像')],['yes',tr('재시험 성공','再試験で勝利')],['rare',tr('1% 미만','1%未満')],['solo',tr('단 1승','1勝のみ')],['back',tr('앞판 미승','前半未勝','First stage lost')],['old',tr('미재현','未再現')],['near',tr('미승 단서','惜敗')],...(isRec()?[['none',tr('미승','未勝利')]]:[])];
+ const tabs=isCal()?[['',tr('전체','全て')],...(calendarView==='now'?[['limited',tr('기간 한정','期間限定')]]:[]),['yes',tr('재시험 성공','再試験で勝利')]]:isSaved()?[['',tr('저장됨','保存済み')],['yes',tr('재시험 성공','再試験で勝利')]]:[...(isRec()?[['',tr('전체','すべて')]]:[['',state.q?tr('검색','検索'):tr('재현 후보','再現候補')],...(D.cross?[['matched',tr('두 모형 공통 승리','両モデルで勝利','Won in both models')]]:[]),['expanded',tr('추가 탐색','追加探索','New trials')],['paired',tr('연속 성공','連勝','Paired wins')],['explore',tr('탐색만 성공','探索のみ')],['held',tr('재검토','要検証')],['alt',tr('후방 제외 대안','後方なし別案')],['all',tr('전체','すべて')]]),['fresh',tr('신규','新着')],['control',tr('두 판 비교','2戦比較')],['video',tr('전투 영상','戦闘映像')],['yes',tr('재시험 성공','再試験で勝利')],['rare',tr('1% 미만','1%未満')],['solo',tr('단 1승','1勝のみ')],['back',tr('연속 미성공','連勝なし','No paired win')],['old',tr('미재현','未再現')],['near',tr('미승 단서','惜敗')],...(isRec()?[['none',tr('미승','未勝利')]]:[])];
  if(state.page==='candidates'&&state.outcome==='near')nd=ct;
  let title=isRec()?tr('전체 기록','全記録'):isCal()?tr('현재 일정','開催中'):isSaved()?tr('보관함','保存済み'):tr('갱신 후보','更新候補');
  let sort=state.outcome==='near'||isCal()&&calendarView!=='now'?'':select('sort',tr('정렬','並べ替え'),[['rate',tr('승률 높은 순','勝率順')],['rare',tr('희귀 승리순','低勝率順')],['cut',tr('덱 감소순','削減数順')],['count',tr('시나리오순','条件数順')],['name',tr('이름순','名前順')],['original',tr('원시트 순','元の順番')]]);
@@ -175,6 +177,8 @@ function render(again=true){
  ${isCal()?calSwitch():''}
  ${state.page==='candidates'&&state.outcome!=='near'?analysisMenu():''}
  ${seg('outcome',tabs,state.outcome)}
+ ${state.outcome==='expanded'?'<p class="sub sharedHint">'+tr('추가 탐색에서 한 번이라도 이긴 편성입니다. 각 3,000회 재시험 결과를 표시합니다. 재검토 대상도 포함합니다.','探索で勝利した編成を各3,000回再試験しました。要検証の編成も含みます。','Each lineup won during exploration. Results show 3,000 fresh trials per lineup, including those under review.')+'</p>':''}
+ ${state.outcome==='matched'?'<p class="sub sharedHint">'+tr('전체 시험에서 같은 순번에 두 모형 모두 일반 후방 타격 없이 이긴 편성입니다. 카드의 승률은 선택한 입력 조건의 기본 모형 기준입니다.','全試行のうち、同じ試行番号で両モデルとも通常の後方ヒットなしで勝った編成です。表示勝率は選択条件での基本モデルの値です。','At least one matching trial won in both models without normal rear hits. Rates use the main model and selected timing.')+'</p>':''}
  <div class="subbar"><span class="sub">${isCal()?calNote():state.outcome==='near'?tr('미승 · 적 성 잔여 HP 낮은 순','未勝利・敵城残HPの少ない順'):(precision!==''?pickName(precision)+' · ':'')+tr('승리 / 시행','勝利 / 試行')}</span><div class="toggleBtns">${trialControls()}${state.outcome==='near'?act('info',tr('탐색 기준','探索条件'),'textbtn'):!isCal()&&!isRec()?act('group',(state.perDeck?icon('grid')+tr('스테이지별','ステージ別'):icon('list')+tr('편성별로 보기','編成別に表示')),'textbtn'):act('sync',icon('clock')+tr('일정 관리','日程設定'),'textbtn')}</div></div>`;
 
  const tabsEl=$('titlebar').querySelector('.tabs');if(tabsEl){const selected=tabsEl.querySelector('.on');if(selected)tabsEl.scrollLeft=Math.max(0,selected.offsetLeft-tabsEl.offsetLeft-tabsEl.clientWidth+selected.offsetWidth+10)}
@@ -313,7 +317,7 @@ function scenario(row,open=false){
 let loads={};
 function fetchPart(n){
  if(D.parts[n])return Promise.resolve();
- if(loads[n])return loads[n];return loads[n]=new Promise((ok,fail)=>{const s=document.createElement('script');s.src=`data/run${n}.js?v=20270101c`;s.onload=()=>D.parts[n]?ok():fail();s.onerror=()=>{delete loads[n];fail()};document.head.appendChild(s)})
+ if(loads[n])return loads[n];return loads[n]=new Promise((ok,fail)=>{const s=document.createElement('script');s.src=`data/run${n}.js?v=20270102b`;s.onload=()=>D.parts[n]?ok():fail();s.onerror=()=>{delete loads[n];fail()};document.head.appendChild(s)})
 }
 async function archive(c){
  try{
@@ -339,7 +343,7 @@ function archivePanel(c){
 }
 function shell(title,body,meta='',tabs='',extra=''){
  const pop=$('pop');
- stopClock();pop.classList.remove('wider','dual');pop.classList.toggle('filmMode',view==='replay');if(view!=='replay')replay=null;
+ discardFilm();stopClock();pop.classList.remove('wider','dual');pop.classList.toggle('filmMode',view==='replay');if(view!=='replay')replay=null;
  $('inside').innerHTML=`<div class="dhead"><div class="dtitle"><div class="grow">${meta?`<div class="meta">${meta}</div>`:''}<h2 id="popTitle">${title}</h2></div>${extra}${ico('close','x',tr('닫기','閉じる'))}</div>${tabs}</div><div class="din">${body}</div>`;
  if(!pop.open){pop.showModal();try{history.pushState({ngc:true},'',location.href);modalOpen=true}catch{modalOpen=false}}
  pop.scrollTop=0;
@@ -370,7 +374,7 @@ function info(){
 }
 
 
-function dismiss(){stopClock();
+function dismiss(){discardFilm();stopClock();
  const pop=$('pop');if(pop.open)pop.close();if(modalOpen){modalOpen=false;if(history.state?.ngc)history.back()}
 }
 function filterModal(){view='filter';shell(tr('조건 검색','絞り込み'),filters()+act('close',`${fmt(result.length)}${tr('개 결과 보기','件を表示')}`,'btn main wide','','id="apply"'))}
@@ -415,6 +419,9 @@ document.addEventListener('click',e=>{
  case 'altPlay':{const c=D.C[v];watch(c,replayChoices(c).findIndex(e=>e.o.alt));break}
  case 'round':detail(active.id,'replay',+v,false);break;
  case 'measured':measuredPanel();break;
+ case 'refpick':measuredPanel(v);break;
+ case 'refplay':referencePlay(v);break;
+ case 'align':case 'nudge':case 'unlinkFilm':alignRecording(a,v);break;
  case 'contact':seekEvent(+v);break;
  case 'choice':watch(active,+v);break;
  case 'suggest':changeAtlas('fighter',v);break;
@@ -458,6 +465,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',async e=>{
  let t=e.target,k=t.dataset.field;
+ if(t.id==='localClip'){attachRecording(t.files?.[0]);return}
  if(k==='opponent'||k==='fighter'){changeAtlas(k,t.value);return}
  if(k==='speed'){rate=+t.value;return}
  if(k==='replayPick'){watch(active,+t.value);return}
@@ -480,7 +488,7 @@ document.addEventListener('input',e=>{
 window.addEventListener('keydown',e=>{if(e.key==='/'&&!$('pop').open&&e.target!==$('query')){e.preventDefault();$('query').focus()}});
 window.addEventListener('scroll',()=>{$('toTop').hidden=window.scrollY<550},{passive:true});
 $('pop').addEventListener('cancel',e=>{e.preventDefault();dismiss()});
-window.addEventListener('popstate',()=>{stopClock();if($('pop').open)$('pop').close();modalOpen=false});
+window.addEventListener('popstate',()=>{discardFilm();stopClock();if($('pop').open)$('pop').close();modalOpen=false});
 function tick(){if(clock.stamp===now.clock().stamp)return;today();paintStatus();if(isCal()||state.reg)render(false)}
 setInterval(tick,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();else if(replay?.live)setLive(false)});
 today();refresh();$('loader').hidden=true;$('bodygrid').hidden=false;

@@ -14,8 +14,8 @@
   if(z.w&&!available(z.x))z.holdout='checks';
   if(y.front[k]){
    // A one-sided archive never certifies an EX run.
-   if(!z.pre || z.pre[0]!==z.p[0] || z.first!==y.front[k] || z.w!== (z.rounds?.length||0) ||
-     z.rounds?.some(([a,b])=>!available(a)||!available(b)||a[0]!==b[0]+50000||a[1]!==b[1]))z.holdout='checks';
+   if(!z.pre || z.pre[0]!==z.p[0] || z.pre.length!==z.p.length || z.pre.slice(3).some((v,i)=>v!==z.p[i+3]) || z.first!==y.front[k] || z.w!== (z.rounds?.length||0) ||
+     z.rounds?.some(([a,b])=>!available(a)||!available(b)||!(a[8]<=0&&b[8]<=0&&a[7]>0&&b[7]>0)||a[0]!==b[0]+50000||a[1]!==b[1]))z.holdout='checks';
    if(!z.w)z.holdout='missing'
   }
   c.december=c.r[0];c.tx=c.ty=c.tfx=null;c.r.unshift(z);
@@ -28,10 +28,8 @@
  }
 })(NGC);
 function yearInfo(){
- const y=D.year,rows=Object.values(y.rows),tests=rows.reduce((n,r)=>n+r.n,0),battles=tests+rows.reduce((n,r)=>n+(r.pre?r.n:0),0);
- const count=Object.values(y.totals).reduce((a,b)=>a+b,0)-y.totals.ref;
- const stats=[[tr('독립 탐색','単独探索','Single-stage search'),fmt(count)],[tr('고정 시험','固定試験','Fixed trials'),fmt(tests)],[tr('앞판 포함','前半込み','Incl. first stages'),fmt(battles)]];
- return box(tr('1월 1일 · 판정 검증','1月1日・判定検証','Jan 1 · model audit'),'<div class="yearStats">'+stats.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div><p>'+tr('781개 기록과 EX 앞판 12건의 출현표 7,526행을 대조했습니다. 특수 성은 적으로 중복 출현하지 않으며, 성 배율을 반영한 최대 체력으로 증원 조건을 계산합니다.','781件とEX前半12件の出現表7,526行を照合。特殊な城は別の敵として重複させず、補正後の最大体力から増援を判定します。','Checked 7,526 spawn rows across 781 records and 12 opening stages. Special forts appear only once. Thresholds use scaled HP.')+'</p><p>'+tr('실제 덱이 줄어든 37개 기록에 같은 조작 150개씩을 넣었을 때 이전 모형 2건, 수정 모형 4건에서 승리가 나왔습니다. 실전 덱을 지정해 조건을 1,100개씩 더 바꾼 시험에서는 11건에서 승리했습니다. 이 표본은 후보 승률에서 제외했습니다.','実際に更新された37編成を各150条件で比較。旧版2件、新版4件で勝利。実績編成を使った別の1,100条件では11件で勝利。候補の勝率には含めません。','Of 37 known clears, 2 won under the prior model and 4 under the revised one in 150 matched tests each. A separate 1,100-input search per known lineup found wins on 11. These are not part of candidate rates.')+'</p><p>'+tr('원작과의 프레임 일치는 확인되지 않았습니다. 공격 판정 경계와 같은 프레임의 처리 순서, 넉백·스냥이퍼 궤적과 장비 중첩은 근사입니다.','実機とのフレーム一致は未確認です。境界、同フレーム処理、KB、狙撃、装備の重複は近似です。','Frame parity with the game is unverified. Range edges, simultaneous events, knockback, Sniper flight and stacked effects remain approximate.')+'</p>'+link('https://github.com/noobechan/ngc/blob/main/research/VERIFY01.md',tr('검증 보고서','検証記録','Audit report'))+' · '+tr('정밀 물리 V2(exact-) 반영','精密物理V2(exact-)適用','Physics V2 (exact-) active'))
+ const notice=tr('시트 781건과 앞판 12건의 출현 조건을 검사했습니다. 승률은 지정한 조작과 오차 범위에서 얻은 모의전 결과입니다. 일부 잠복·이동 시간, 장비 효과와 동시 타격 판정에는 차이가 남아 있습니다.','記録781件と前半12件の出現条件を検査。勝率は指定した操作と誤差に基づく試行値です。潜伏時間、移動、装備、同時攻撃には実機との差が残ります。','Spawn rules checked for 781 records and 12 opening stages. Rates are model results for the given inputs. Burrow and movement timing, equipment and simultaneous hits may differ in play.');
+ return box(tr('1월 2일 · 판정 검증','1月2日・判定検証','Jan 2 · model audit'),auditSummary()+'<p>'+notice+'</p>'+bcuSummary()+link('https://github.com/noobechan/ngc/blob/main/research/VERIFY02.md',tr('검증 내역','検証記録','Test report')))
 }
 function yearPanel(c){
  const z=c.r[0],k=c.k,v=D.year.examples[c.id],m=D.gates[k];
@@ -42,12 +40,12 @@ function yearPanel(c){
  if(k.startsWith('真レ-225-'))first+='<p>'+tr('악마성은 0F부터 전장에 있는 특수 성입니다. 고대 멍뭉이와 데빌 멍뭉이는 시간 조건, 보스와 추가 무리는 성 체력 99% 이하에서 출현합니다.','悪魔城は0Fから存在する特殊な城です。時間湧きと城体力99%以下の増援を分けています。','The Aku Altar is the fort at frame 0. Timed spawns are separate from the boss and reinforcements at 99% base HP.')+'</p>';
  if(k==='真レ-43-1')first+='<p>'+tr('잠복 중에는 해골의 일반 직격이 닿지 않습니다. 출현 뒤 후방 타격은 실기 확인이 필요합니다.','地中移動中は直撃せず、浮上後の後方命中は要確認です。','No direct hits underground. Rear hits on emergence require a game check.')+'</p>';
  if(v)first+=act('round',tr('탐색 1승 보기 · 고정 시험은 0승','探索の1勝を見る・固定は0勝','Play search win · zero repeats'),'btn wide',0);
- return box(tr('승패 재검증','勝敗再検証'),first,'yearAudit')+pairPanel(c)
+ return box(tr('승패 재검증','勝敗再検証'),first,'yearAudit')+pairPanel(c)+sensitivityCard(c)
 }
 function pairPanel(c){
  const z=c.r[0];if(!z.pre)return '';
  const note=tr('같은 편성·순서·장비로 두 판을 모두 이긴 경우만 셉니다. 뒷판 단독 승리는 제외하며 EX 출현 추첨은 포함하지 않습니다.','同じ編成・順番・装備で前後半とも勝利した場合だけ集計。後半単独とEX抽選は対象外です。','Only wins on both stages with identical slots, order and gear count. The EX appearance roll is excluded.');
- return box(tr('연속 클리어','連続クリア','Paired clears')+' · '+frac(z.w,z.n),'<p class="sub">'+note+'</p>'+(c.id==='他-60-0|25,311'?link('https://noobechan.github.io/ngc/media/ngc_pair_20270101.mp4',tr('앞뒤판 분석 영상 · 74초','前後半の分析映像 · 74秒','Watch both stages · 74s')):'')+(z.rounds||[]).map(([a,b],j)=>'<div class="pairLine"><small>#'+(j+1)+' · '+cond(b[1])+'</small>'+[a,b].map((v,i)=>act('round',icon('play')+(i?tr('뒷판','後半'):tr('앞판','前半'))+' '+sec(v[2]),'btn',2*j+i)).join('')+'</div>').join(''),'pairs01')
+ return box(tr('연속 클리어','連続クリア','Paired clears')+' · '+frac(z.w,z.n),'<p class="sub">'+note+'</p>'+(c.id==='他-60-0|25,311'?link('https://noobechan.github.io/ngc/media/ngc_pair_20270102.mp4',tr('앞뒤판 분석 영상','前後半の分析映像','Watch both stages')):'')+(z.rounds||[]).map(([a,b],j)=>'<div class="pairLine"><small>#'+(j+1)+' · '+cond(b[1])+'</small>'+[a,b].map((v,i)=>act('round',icon('play')+(i?tr('뒷판','後半'):tr('앞판','前半'))+' '+sec(v[2]),'btn',2*j+i)).join('')+'</div>').join(''),'pairs01')
 }
 function spawnSheet(k,title){
  const m=D.gates[k];if(!m)return '';
@@ -55,6 +53,8 @@ function spawnSheet(k,title){
  const ld=tr('적 성','敵城'),boss=base?(base===576?tr('악마성','悪魔城','Aku Altar'):tr('특수 성','特殊城','Fort')+' #'+base):ld;
  const stats=[[boss,fmt(h)],[tr('맵 길이','長さ'),fmt(w)],[tr('아군 / 적 상한','味方 / 敵上限','Unit / foe cap'),ucap+' / '+cap]];
  let info='<div class="yearStats">'+stats.map(v=>'<div><small>'+v[0]+'</small><b>'+v[1]+'</b></div>').join('')+'</div><p class="sub">'+tr('왕관 배율','冠倍率','Crown multiplier')+' '+mul+'% · '+tr('적 출현 간격','出現間隔','Spawn gap')+' '+lo+(lo===hi?'':'–'+hi)+'F'+(guard?' · '+tr('보스 가드','城バリア','Boss guard'):'')+'</p>';
+ if(k==='零レ-21-1')info+='<p>'+tr('99% 출현 조건은 정수 계산에서 990,000 HP입니다. BCU는 소수점 반올림으로 990,001 HP에서도 조건을 충족했습니다.','99%の整数境界は990,000 HPです。BCUでは丸めにより990,001 HPでも条件を満たしました。','The integer 99% threshold is 990,000 HP. BCU rounding also triggered at 990,001 HP.')+'</p>';
+ if(k.startsWith('真レ-225-'))info+='<p>'+tr('BCU 출현 시험에서 705F 종료 시 악마성 체력을 99%로 낮추자 보스는 707F, 증원은 708~711F에 등장했습니다.','BCUで705F終了時に悪魔城を99%まで削ると、707Fにボス、708～711Fに増援が出現。','In the BCU spawn test, lowering the fort to 99% at the end of frame 705 triggered the boss at 707 and reinforcements at 708–711.')+'</p>';
  if(base)info+='<p>'+tr('특수 성은 시작부터 존재합니다. 증원 기준은 보정된 성 체력입니다.','特殊城は開幕から存在。増援は補正後の城体力で判定。','The fort is present at the start. Reinforcements use its scaled HP.')+'</p>';
  for(const [mask,max,line,minC,maxC] of limits){
    const rarity=tr('기본,EX,레어,슈퍼 레어,울트라 슈퍼 레어,레전드 레어','基本,EX,レア,激レア,超激レア,伝説レア','Normal,Special,Rare,Super Rare,Uber Rare,Legend Rare').split(',');
@@ -71,15 +71,10 @@ function spawnSheet(k,title){
  }
  return fold(title,info+'<div class="spawnList">'+body+'</div><p class="sub mt">'+tr('◆ 보스 충격 · 표시 시간은 최초 가능 시점입니다. 동시 출현 상한과 앞선 적에 따라 미뤄질 수 있습니다.','◆ 衝撃波・最速時刻です。出現上限や先行する敵で遅れる場合があります。','◆ Boss shock. Earliest possible times are shown. Caps and pending spawns can cause delays.')+'</p>'+link('https://battlecats-db.com/stage/'+String(Math.floor(mid/1000)).padStart(3,'0')+'/'+String(mid%1000).padStart(3,'0')+'/'+String(idx+1).padStart(3,'0')+'.html',tr('스테이지 DB','ステージDB')),k.startsWith('真レ-225-'))
 }
-function measuredPanel(){
- const ctl=D.year.controls, rows=Object.entries(ctl).sort(([,a],[,b])=>a[1]-b[1]||a[2]-b[2]);
- view='controls';shell(tr('실전 갱신 대조','実績との照合','Recorded clears'),yearInfo()+box(tr('시트에서 줄어든 편성','更新済みの編成','Smaller recorded lineups'),'<p class="sub">'+tr('검증 당시 시트의 편성입니다. 두 모형 모두 150회씩, 별도 탐색은 각 1,100회입니다.','検証時の編成。両モデル各150回、追加探索は各1,100回。','Recorded lineups at the audit date. 150 attempts per model plus 1,100 extra search runs each.')+'</p>'+rows.map(([k,[a,b,c,us]])=>{
- const t=R[k];return '<div class="sheetCompare"><div class="row">'+act('detail',stage(t)+crown(t),'name',k)+link(t[13],tr('기존 공략','元の攻略'))+'</div>'+items(us)+'<div class="row sub"><span>'+tr('이전','前へ','Before')+' '+pc(a,150)+' → '+pc(b,150)+'</span><span>'+tr('탐색','探索')+' '+frac(c,1100)+'</span></div></div>'
- }).join('')))
-}
 function yearBar(){
  if(state.page!=='candidates')return '';
- return '<div class="verifyBar">'+act('measured',icon('bars')+tr('실전 갱신 37건 대조','実績37件を照合','37 recorded clears'),'textbtn')+act('info',tr('1월 1일 검증 기준','1月1日 判定基準','Jan 1 · method')+icon('info'),'textbtn')+'</div>'
+ const size=Object.keys(D.year.audit.reference).length;
+ return '<div class="verifyBar">'+act('measured',icon('bars')+tr('실전 갱신 '+size+'건 대조','実績'+size+'件を照合',size+' recorded clears'),'textbtn')+act('info',tr('1월 2일 검증 기준','1月2日 判定基準','Jan 2 · method')+icon('info'),'textbtn')+'</div>'
 }
 function pairedStatus(t){
  const v=D.year.joint[t[0]];if(!v)return '';

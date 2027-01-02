@@ -1,0 +1,9 @@
+com/google/code/gson/gson/2.11.0/gson-2.11.0.jar
+org/json/json/20240303/json-20240303.jar
+org/jetbrains/kotlin/kotlin-stdlib/2.1.10/kotlin-stdlib-2.1.10.jar
+org/jetbrains/annotations/26.0.2/annotations-26.0.2.jar
+org/jcodec/jcodec/0.2.5/jcodec-0.2.5.jar
+com/google/api-client/google-api-client/2.7.2/google-api-client-2.7.2.jar
+com/google/http-client/google-http-client/1.46.3/google-http-client-1.46.3.jar
+com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar
+org/objenesis/objenesis/3.4/objenesis-3.4.jar
